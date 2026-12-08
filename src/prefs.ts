@@ -23,7 +23,8 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     const time = new Adw.PreferencesGroup({title: 'Time'});
     time.add(comboRow(settings, 'time-format', 'Time format',
         [['system', 'Follow system'], ['12h', '12-hour'], ['24h', '24-hour']]));
-    time.add(switchRow(settings, 'show-date', 'Show date'));
+    time.add(comboRow(settings, 'date-position', 'Date',
+        [['above', 'Above the time'], ['below', 'Below the time'], ['hidden', 'Hidden']]));
     time.add(switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes'));
     page.add(time);
 

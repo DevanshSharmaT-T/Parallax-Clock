@@ -60,6 +60,7 @@ export class ClockLayer {
         );
 
         this._applyAlignment();
+        this._applyDatePosition();
         this._applyStyle();
         this._updateText();
     }
@@ -140,7 +141,10 @@ export class ClockLayer {
             this._updateText();
             break;
         case 'time-format':
-        case 'show-date':
+            this._updateText();
+            break;
+        case 'date-position':
+            this._applyDatePosition();
             this._updateText();
             break;
         }
@@ -148,6 +152,13 @@ export class ClockLayer {
 
     private _applyAlignment() {
         this.setAlignment(this._settings.get_double('clock-x'), this._settings.get_double('clock-y'));
+    }
+
+    private _applyDatePosition() {
+        if (this._settings.get_string('date-position') === 'below')
+            this.actor.set_child_above_sibling(this._date, this._time);
+        else
+            this.actor.set_child_below_sibling(this._date, this._time);
     }
 
     private _applyStyle() {
@@ -183,7 +194,7 @@ export class ClockLayer {
             ? `<span line_height="${STACKED_LINE_HEIGHT}">${pad(hour)}\n${minutes}</span>`
             : `${use24h ? pad(hour) : hour}:${minutes}`);
 
-        const showDate = this._settings.get_boolean('show-date');
+        const showDate = this._settings.get_string('date-position') !== 'hidden';
         this._date.visible = showDate;
         if (showDate)
             this._date.text = now.format('%A, %B %-d') ?? '';
