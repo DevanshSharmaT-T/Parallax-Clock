@@ -269,26 +269,20 @@ of each recent wallpaper. Clear it from the Depth page, or delete the folder.
   is done. Wallpapers that were processed before load from the cache at once.
 - How well the subject is found depends on the model and the wallpaper.
 
-## Credits
+## Third-party components
 
-- Inspired by [Depth Clock](https://github.com/suraj-yadav0/depth-clock) by
-  suraj-yadav0. Parallax Clock is a separate implementation and copies none of
-  its code.
-- Several faces are modeled on the styles of the Desktop Clock mod in
-  [windhawk-wallpaper-adaptive-widgets](https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets)
-  by sarthakaksh (MIT). They are written anew for GNOME; no code is copied.
-- Fonts, all under the SIL Open Font License 1.1:
-  - [Antonio](https://github.com/googlefonts/antonioFont) by The Antonio
-    Project Authors (`fonts/OFL.txt`)
-  - [Dancing Script](https://github.com/googlefonts/DancingScript) by The
-    Dancing Script Project Authors (`fonts/DancingScript-OFL.txt`)
-  - [Orbitron](https://github.com/theleagueof/orbitron) by The Orbitron
-    Project Authors (`fonts/Orbitron-OFL.txt`)
-- Subject detection: [BRIA RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4) by
-  BRIA AI, run with ONNX Runtime, NumPy and Pillow.
-- Screenshot wallpapers: "Little numbat boy" by azskalt and "Monument valley"
-  by OrbiteLambda, from Ubuntu's wallpaper collection, CC BY-SA 4.0. The
-  screenshots are shared under the same license.
+These keep their own licenses, which require the notices below.
+
+- Fonts in `fonts/`, each under the SIL Open Font License 1.1 with its
+  copyright notice in the file next to it: Antonio (`fonts/OFL.txt`), Dancing
+  Script (`fonts/DancingScript-OFL.txt`) and Orbitron
+  (`fonts/Orbitron-OFL.txt`).
+- The subject model, BRIA RMBG-1.4, is downloaded by the installer and is not
+  part of this repository; see Model license. It runs with ONNX Runtime, NumPy
+  and Pillow.
+- The wallpapers in the screenshots in `assets/` come from Ubuntu's wallpaper
+  collection under CC BY-SA 4.0: "Little numbat boy" by azskalt and "Monument
+  valley" by OrbiteLambda. The screenshots are shared under the same license.
 
 ## License
 
