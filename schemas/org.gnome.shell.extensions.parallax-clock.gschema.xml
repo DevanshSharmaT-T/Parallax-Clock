@@ -54,6 +54,11 @@
       <default>'Antonio Bold'</default>
       <summary>Clock font, as a Pango font description without a size</summary>
     </key>
+    <key name="small-font" type="s">
+      <default>''</default>
+      <summary>Font of small lines such as the date, as a Pango font description without a size</summary>
+      <description>Empty uses the clock font.</description>
+    </key>
     <key name="clock-scale" type="d">
       <range min="0.3" max="3.0"/>
       <default>1.0</default>

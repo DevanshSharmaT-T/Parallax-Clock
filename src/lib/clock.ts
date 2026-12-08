@@ -143,6 +143,7 @@ export class ClockLayer {
             this._render();
             break;
         case 'clock-font':
+        case 'small-font':
         case 'clock-opacity':
         case 'stack-digits':
         case 'time-format':
@@ -179,9 +180,14 @@ export class ClockLayer {
     private _render() {
         const now = GLib.DateTime.new_now_local();
         const font = Pango.FontDescription.from_string(this._settings.get_string('clock-font'));
+        const smallName = this._settings.get_string('small-font');
+        const smallFont = smallName ? Pango.FontDescription.from_string(smallName) : font.copy() ?? font;
+        if (!smallName)
+            smallFont.unset_fields(Pango.FontMask.WEIGHT);
         const showDate = this._settings.get_string('date-position') !== 'hidden';
         this._face.render({now, hour: now.get_hour(), minute: now.get_minute(), use24h: this._use24h()}, {
             font,
+            smallFont,
             unit: this._monitorHeight * this._scale,
             color: this._color,
             accent: this._accent,
@@ -193,7 +199,7 @@ export class ClockLayer {
         this._date.visible = showDate && !this._face.drawsDate;
         if (this._date.visible) {
             const dateSize = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
-            this._date.style = `${cssFont(font, 600)} font-size: ${dateSize}px; color: ${this._color};`;
+            this._date.style = `${cssFont(smallFont, 600)} font-size: ${dateSize}px; color: ${this._color};`;
             this._date.text = now.format('%A, %B %-d') ?? '';
         }
         this.actor.opacity = Math.round(this._settings.get_double('clock-opacity') * 255);

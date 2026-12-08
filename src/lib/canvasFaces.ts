@@ -15,16 +15,18 @@ export class BoldFace implements ClockFace {
     readonly drawsDate = true;
 
     render(time: FaceTime, style: FaceStyle) {
-        const {unit, font} = style;
+        const {unit} = style;
         const color = parseColor(style.color);
         const items = [];
         if (style.showDate) {
             const date = (time.now.format('%a %-d %b') ?? '').toUpperCase();
-            items.push({block: this._canvas.text(date, font, {size: unit * BOLD.date, weight: 600, spacing: 0.38}),
-                color, alpha: 0.9});
+            items.push({
+                block: this._canvas.text(date, style.smallFont, {size: unit * BOLD.date, defaultWeight: 600, spacing: 0.38}),
+                color, alpha: 0.9,
+            });
         }
         items.push({
-            block: this._canvas.text(timeText(time), font, {size: unit * BOLD.time, weight: 900, spacing: -0.02}),
+            block: this._canvas.text(timeText(time), style.font, {size: unit * BOLD.time, weight: 900, spacing: -0.02}),
             color, fade: BOLD.fade, gap: unit * BOLD.gap,
         });
         this._canvas.show(column(items, style.align));
@@ -59,11 +61,12 @@ export class PosterFace implements ClockFace {
     readonly drawsDate = true;
 
     render(time: FaceTime, style: FaceStyle) {
-        const {unit, font} = style;
+        const {unit} = style;
         const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
         const text = (value: string, size: number, weight: number, spacing = 0) =>
-            this._canvas.text(value, font, {size: unit * size, weight, spacing});
-        const day = text(`${time.now.get_day_of_month()}`, POSTER.day, 900, -0.03);
+            this._canvas.text(value, style.smallFont, {size: unit * size, defaultWeight: weight, spacing});
+        const day = this._canvas.text(`${time.now.get_day_of_month()}`, style.font,
+            {size: unit * POSTER.day, weight: 900, spacing: -0.03});
         const month = text((time.now.format('%B') ?? '').toUpperCase(), POSTER.month, 800, 0.06);
         const clock = text(`${timeText(time)} ${meridiem(time)}`.trim(), POSTER.time, 700, 0.04);
         const weekday = text((time.now.format('%A') ?? '').toUpperCase(), POSTER.weekday, 600, 0.45);

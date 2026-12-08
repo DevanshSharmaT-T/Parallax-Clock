@@ -36,6 +36,8 @@ export interface FaceTime extends ClockTime {
 export interface FaceStyle {
     /** Family, weight and style of the clock font; the size is unset. */
     font: Pango.FontDescription;
+    /** Font of small lines such as the date. Without a weight of its own, faces pick one. */
+    smallFont: Pango.FontDescription;
     /** Monitor height times clock-scale, in pixels. */
     unit: number;
     color: string;

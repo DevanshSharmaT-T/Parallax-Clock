@@ -44,7 +44,9 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     look.add(comboRow(settings, 'clock-face', 'Face', CLOCK_FACES));
     look.add(comboRow(settings, 'text-align', 'Alignment',
         [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
-    look.add(fontRow(settings));
+    look.add(fontRow(settings, 'clock-font', 'Font'));
+    look.add(fontRow(settings, 'small-font', 'Small text font', 'Date, weekday and other small lines',
+        'clock-font'));
     look.add(switchRow(settings, 'auto-color', 'Color from wallpaper',
         'A readable tint of the wallpaper, picked for where the clock sits'));
     look.add(colorRow(settings, 'clock-color', 'Color', 'Used when the color does not come from the wallpaper'));
@@ -171,25 +173,47 @@ function percentRow(settings: Gio.Settings, key: string, title: string, min: num
     return row;
 }
 
-function fontRow(settings: Gio.Settings): Adw.ActionRow {
+/** A font setting; with `fallbackKey`, an empty value follows that key's font. */
+function fontRow(settings: Gio.Settings, key: string, title: string, subtitle = '', fallbackKey?: string): Adw.ActionRow {
     const button = new Gtk.FontDialogButton({
-        dialog: new Gtk.FontDialog({title: 'Clock font'}),
+        dialog: new Gtk.FontDialog({title}),
         level: Gtk.FontLevel.FACE,
         use_font: true,
         valign: Gtk.Align.CENTER,
-        font_desc: Pango.FontDescription.from_string(settings.get_string('clock-font')),
     });
+    const row = new Adw.ActionRow({title, subtitle, activatable_widget: button});
+    const reset = new Gtk.Button({
+        icon_name: 'edit-undo-symbolic',
+        tooltip_text: 'Use the clock font',
+        valign: Gtk.Align.CENTER,
+        css_classes: ['flat'],
+    });
+    if (fallbackKey) {
+        reset.connect('clicked', () => settings.set_string(key, ''));
+        row.add_suffix(reset);
+    }
+    row.add_suffix(button);
+
+    let syncing = false;
+    const sync = () => {
+        const value = settings.get_string(key);
+        syncing = true;
+        button.font_desc = Pango.FontDescription.from_string(value || settings.get_string(fallbackKey ?? key));
+        syncing = false;
+        reset.visible = value !== '';
+    };
+    sync();
+    const ids = [key, fallbackKey].filter(k => k).map(k => settings.connect(`changed::${k}`, sync));
+    row.connect('destroy', () => ids.forEach(id => settings.disconnect(id)));
     button.connect('notify::font-desc', () => {
         const desc = button.font_desc;
-        if (!desc)
+        if (syncing || !desc)
             return;
         desc.unset_fields(Pango.FontMask.SIZE);
         const value = desc.to_string();
-        if (value !== settings.get_string('clock-font'))
-            settings.set_string('clock-font', value);
+        if (value !== settings.get_string(key))
+            settings.set_string(key, value);
     });
-    const row = new Adw.ActionRow({title: 'Font', activatable_widget: button});
-    row.add_suffix(button);
     return row;
 }
 

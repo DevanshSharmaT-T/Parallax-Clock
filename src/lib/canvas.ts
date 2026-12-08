@@ -19,7 +19,10 @@ export interface Block {
 export interface TextOptions {
     /** Font size in pixels. */
     size: number;
+    /** Weight that replaces the font's own. */
     weight?: number;
+    /** Weight used only when the font sets none. */
+    defaultWeight?: number;
     /** Extra space between letters, in em. */
     spacing?: number;
     /** Treat the text as Pango markup instead of plain text. */
@@ -96,6 +99,8 @@ export class Canvas {
         desc.set_absolute_size(options.size * Pango.SCALE);
         if (options.weight !== undefined)
             desc.set_weight(options.weight);
+        else if (options.defaultWeight !== undefined && !(desc.get_set_fields() & Pango.FontMask.WEIGHT))
+            desc.set_weight(options.defaultWeight);
         layout.set_font_description(desc);
         layout.set_alignment(options.align ?? Pango.Alignment.LEFT);
         if (options.markup)
