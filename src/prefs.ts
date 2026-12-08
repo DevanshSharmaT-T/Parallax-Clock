@@ -13,9 +13,44 @@ export default class ParallaxClockPreferences extends ExtensionPreferences {
     override fillPreferencesWindow(window: Adw.PreferencesWindow) {
         const settings = this.getSettings();
         const installer = GLib.build_filenamev([this.path, 'worker', 'install_backend.py']);
+        window.add(stylePage(settings));
         window.add(clockPage(settings));
         window.add(depthPage(window, settings, installer));
     }
+}
+
+function stylePage(settings: Gio.Settings): Adw.PreferencesPage {
+    const page = new Adw.PreferencesPage({title: 'Style', icon_name: 'preferences-desktop-appearance-symbolic'});
+
+    const face = new Adw.PreferencesGroup({title: 'Face'});
+    face.add(comboRow(settings, 'clock-face', 'Face', CLOCK_FACES));
+    const stack = switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes');
+    followFace(settings, stack, name => STACKABLE_FACES.includes(name));
+    face.add(stack);
+    face.add(comboRow(settings, 'text-align', 'Alignment',
+        [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
+    page.add(face);
+
+    const fonts = new Adw.PreferencesGroup({title: 'Fonts'});
+    fonts.add(fontRow(settings, 'clock-font', 'Font'));
+    fonts.add(fontRow(settings, 'small-font', 'Small text font', 'Date, weekday and other small lines',
+        'clock-font'));
+    page.add(fonts);
+
+    const colors = new Adw.PreferencesGroup({title: 'Colors'});
+    colors.add(switchRow(settings, 'auto-color', 'Color from wallpaper',
+        'A readable tint of the wallpaper, picked for where the clock sits'));
+    colors.add(colorRow(settings, 'clock-color', 'Color', 'Used when the color does not come from the wallpaper'));
+    colors.add(colorRow(settings, 'accent-color', 'Second color',
+        'Used by two-color faces when the colors do not come from the wallpaper'));
+    page.add(colors);
+
+    const size = new Adw.PreferencesGroup({title: 'Size and opacity'});
+    size.add(percentRow(settings, 'clock-scale', 'Size', 30, 300));
+    size.add(percentRow(settings, 'clock-opacity', 'Opacity', 10, 100));
+    page.add(size);
+
+    return page;
 }
 
 function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
@@ -24,40 +59,14 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     const time = new Adw.PreferencesGroup({title: 'Time'});
     const format = comboRow(settings, 'time-format', 'Time format',
         [['system', 'Follow system'], ['12h', '12-hour'], ['24h', '24-hour']]);
+    followFace(settings, format, name => !DIGITLESS_FACES.includes(name));
     time.add(format);
     time.add(comboRow(settings, 'date-position', 'Date',
         [['above', 'Above the time'], ['below', 'Below the time'], ['hidden', 'Hidden']]));
     for (const row of dateFormatRows(settings))
         time.add(row);
     time.add(switchRow(settings, 'show-greeting', 'Greeting', 'Good morning, afternoon, evening or night'));
-    const stack = switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes');
-    time.add(stack);
     page.add(time);
-
-    const syncDigitRows = () => {
-        const face = settings.get_string('clock-face') as FaceName;
-        format.sensitive = !DIGITLESS_FACES.includes(face);
-        stack.sensitive = STACKABLE_FACES.includes(face);
-    };
-    syncDigitRows();
-    const faceId = settings.connect('changed::clock-face', syncDigitRows);
-    page.connect('destroy', () => settings.disconnect(faceId));
-
-    const look = new Adw.PreferencesGroup({title: 'Appearance'});
-    look.add(comboRow(settings, 'clock-face', 'Face', CLOCK_FACES));
-    look.add(comboRow(settings, 'text-align', 'Alignment',
-        [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
-    look.add(fontRow(settings, 'clock-font', 'Font'));
-    look.add(fontRow(settings, 'small-font', 'Small text font', 'Date, weekday and other small lines',
-        'clock-font'));
-    look.add(switchRow(settings, 'auto-color', 'Color from wallpaper',
-        'A readable tint of the wallpaper, picked for where the clock sits'));
-    look.add(colorRow(settings, 'clock-color', 'Color', 'Used when the color does not come from the wallpaper'));
-    look.add(colorRow(settings, 'accent-color', 'Second color',
-        'Used by two-color faces when the colors do not come from the wallpaper'));
-    look.add(percentRow(settings, 'clock-scale', 'Size', 30, 300));
-    look.add(percentRow(settings, 'clock-opacity', 'Opacity', 10, 100));
-    page.add(look);
 
     const position = new Adw.PreferencesGroup({
         title: 'Position',
@@ -169,6 +178,16 @@ function presetRow(settings: Gio.Settings): Adw.ActionRow {
     const row = new Adw.ActionRow({title: 'Presets'});
     row.add_suffix(box);
     return row;
+}
+
+/** Makes `row` usable only while the chosen face passes `applies`. */
+function followFace(settings: Gio.Settings, row: Gtk.Widget, applies: (face: FaceName) => boolean) {
+    const sync = () => {
+        row.sensitive = applies(settings.get_string('clock-face') as FaceName);
+    };
+    sync();
+    const id = settings.connect('changed::clock-face', sync);
+    row.connect('destroy', () => settings.disconnect(id));
 }
 
 function switchRow(settings: Gio.Settings, key: string, title: string, subtitle?: string): Adw.SwitchRow {
