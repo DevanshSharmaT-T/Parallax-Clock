@@ -52,6 +52,7 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     });
     placeRow.add_suffix(placeButton);
     position.add(placeRow);
+    position.add(presetRow(settings));
     position.add(percentRow(settings, 'clock-x', 'Horizontal', 0, 100));
     position.add(percentRow(settings, 'clock-y', 'Vertical', 0, 100));
     page.add(position);
@@ -78,6 +79,30 @@ function depthPage(window: Adw.PreferencesWindow, settings: Gio.Settings, instal
     page.add(backend);
 
     return page;
+}
+
+// Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].
+const POSITION_PRESETS: [string, number, number, string][] = [
+    ['Top left', 0.06, 0.12, 'left'],
+    ['Top center', 0.5, 0.2, 'center'],
+    ['Center', 0.5, 0.5, 'center'],
+    ['Bottom left', 0.06, 0.88, 'left'],
+];
+
+function presetRow(settings: Gio.Settings): Adw.ActionRow {
+    const box = new Gtk.Box({css_classes: ['linked'], valign: Gtk.Align.CENTER});
+    for (const [label, x, y, align] of POSITION_PRESETS) {
+        const button = new Gtk.Button({label});
+        button.connect('clicked', () => {
+            settings.set_double('clock-x', x);
+            settings.set_double('clock-y', y);
+            settings.set_string('text-align', align);
+        });
+        box.append(button);
+    }
+    const row = new Adw.ActionRow({title: 'Presets'});
+    row.add_suffix(box);
+    return row;
 }
 
 function switchRow(settings: Gio.Settings, key: string, title: string, subtitle?: string): Adw.SwitchRow {
