@@ -119,9 +119,24 @@ settings, the AI backend, the cache, and the font the backend installed.
 Open the preferences from the Extensions app or with
 `gnome-extensions prefs parallax-clock@devanshsharmat-t.github.io`.
 
-**Clock page**: time format (follow system, 12-hour or 24-hour), date, stacked
-digits (hours above minutes), font, color from the wallpaper or a color you
-choose, size (30% to 300%), opacity and position.
+**Clock page**: time format (follow system, 12-hour or 24-hour), the date
+above or below the time or hidden, stacked digits (hours above minutes), face,
+left, center or right alignment, font, color from the wallpaper or a color you
+choose, size (30% to 300%), opacity and position. Position presets put the
+clock at the top left, top center, center or bottom left in one click.
+
+The faces are:
+
+- **Classic**: bold digits.
+- **Mixed weight**: thin hours and bold minutes.
+- **Outline**: hollow digits; only the outline of each digit is drawn.
+- **Words**: the time spelled out on a 12-hour clock, such as EIGHT above
+  FORTY-TWO.
+- **Analog**: a dial with hour marks and two hands.
+
+The time format and stacked digits apply to the classic, mixed weight and
+outline faces. The font applies to every face except analog; the date always
+uses it.
 
 **Place on desktop**: windows and desktop icons sit above the clock and take
 its clicks, so the clock is placed in a separate view. On the Clock page, click
