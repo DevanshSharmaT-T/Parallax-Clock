@@ -1,10 +1,12 @@
-import {Canvas, column, parseColor} from './canvas.js';
+import {Canvas, column, parseColor, type PlacedText} from './canvas.js';
 import type {ClockFace, FaceStyle, FaceTime} from './faces.js';
-import {displayHour, pad, timeText} from './timeFormat.js';
+import {displayHour, meridiem, pad, timeText} from './timeFormat.js';
 
 // Sizes as a fraction of FaceStyle.unit.
 const BOLD = {time: 0.2, date: 0.028, gap: 0.022, fade: 0.35};
 const TWO_TONE = {digits: 0.19, gap: 0.025};
+// monthAt: where the month's glyphs start, as a fraction down the day number's.
+const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, fade: 0.12, monthAt: 0.58};
 
 /** A small letter-spaced date above a heavy time that fades towards its bottom. */
 export class BoldFace implements ClockFace {
@@ -44,5 +46,41 @@ export class TwoToneFace implements ClockFace {
             {block: row(pad(displayHour(time)), color, accent), color: parseColor(color)},
             {block: row(pad(time.minute), accent, color), color: parseColor(color), gap: unit * TWO_TONE.gap},
         ], style.align));
+    }
+}
+
+/**
+ * A giant day number fading out towards its bottom, the month across it in
+ * the second color, the time below, and the weekday running up the side.
+ */
+export class PosterFace implements ClockFace {
+    private readonly _canvas = new Canvas();
+    readonly actor = this._canvas.actor;
+    readonly drawsDate = true;
+
+    render(time: FaceTime, style: FaceStyle) {
+        const {unit, font} = style;
+        const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
+        const text = (value: string, size: number, weight: number, spacing = 0) =>
+            this._canvas.text(value, font, {size: unit * size, weight, spacing});
+        const day = text(`${time.now.get_day_of_month()}`, POSTER.day, 900, -0.03);
+        const month = text((time.now.format('%B') ?? '').toUpperCase(), POSTER.month, 800, 0.06);
+        const clock = text(`${timeText(time)} ${meridiem(time)}`.trim(), POSTER.time, 700, 0.04);
+        const weekday = text((time.now.format('%A') ?? '').toUpperCase(), POSTER.weekday, 600, 0.45);
+
+        // The weekday is turned to read upwards, so its line height becomes its width.
+        const left = weekday.height + unit * POSTER.gap;
+        const monthTop = day.ink.height * POSTER.monthAt;
+        const clockTop = monthTop + month.ink.height + unit * POSTER.gap;
+        const bottom = Math.max(day.ink.height, clockTop + clock.ink.height, weekday.width);
+        const at = (block: typeof day, top: number) => ({block, x: left - block.ink.x, y: top - block.ink.y});
+        const texts: PlacedText[] = [
+            {...at(day, 0), color, fade: POSTER.fade},
+            {...at(month, monthTop), color: accent},
+            {...at(clock, clockTop), color: accent, alpha: 0.9},
+            {block: weekday, x: 0, y: bottom - weekday.width, color: accent, alpha: 0.8, rotate: true},
+        ];
+        const width = left + Math.max(day.ink.width, month.ink.width, clock.ink.width);
+        this._canvas.show({width, height: bottom, texts});
     }
 }
