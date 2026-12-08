@@ -6,7 +6,7 @@ import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
 import {parseColor, type CairoContext} from './canvas.js';
-import {BoldFace, PosterFace, TwoToneFace} from './canvasFaces.js';
+import {BoldFace, PosterFace, ScriptFace, TwoToneFace} from './canvasFaces.js';
 import type {FaceName} from './faceNames.js';
 import {clamp} from './geometry.js';
 import {displayHour, pad, type ClockTime} from './timeFormat.js';
@@ -73,6 +73,8 @@ export function createFace(name: FaceName): ClockFace {
         return new TwoToneFace();
     case 'poster':
         return new PosterFace();
+    case 'script':
+        return new ScriptFace();
     default:
         return new DigitsFace(false);
     }

@@ -1,4 +1,6 @@
-import {Canvas, column, parseColor, type PlacedText} from './canvas.js';
+import Pango from 'gi://Pango';
+
+import {alignOffset, Canvas, column, parseColor, type Block, type PlacedText} from './canvas.js';
 import type {ClockFace, FaceStyle, FaceTime} from './faces.js';
 import {displayHour, meridiem, pad, timeText} from './timeFormat.js';
 
@@ -6,6 +8,10 @@ import {displayHour, meridiem, pad, timeText} from './timeFormat.js';
 const BOLD = {time: 0.2, date: 0.028, gap: 0.022, fade: 0.35};
 const TWO_TONE = {digits: 0.19, gap: 0.025};
 // monthAt: where the month's glyphs start, as a fraction down the day number's.
+// weekdayAt: where the weekday's middle sits, as a fraction down the time's glyphs.
+const SCRIPT = {time: 0.22, weekday: 0.1, date: 0.022, gap: 0.02, timeAlpha: 0.45, weekdayAt: 0.8};
+// Installed with the backend; see worker/install_backend.py.
+const SCRIPT_FONT = Pango.FontDescription.from_string('Dancing Script');
 const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, fade: 0.12, monthAt: 0.58};
 
 /** A small letter-spaced date above a heavy time that fades towards its bottom. */
@@ -84,6 +90,41 @@ export class PosterFace implements ClockFace {
             {block: weekday, x: 0, y: bottom - weekday.width, color: accent, alpha: 0.8, rotate: true},
         ];
         const width = left + Math.max(day.ink.width, month.ink.width, clock.ink.width);
+        this._canvas.show({width, height: bottom, texts});
+    }
+}
+
+/** A thin faded time with the weekday written across it, and a spaced date line below. */
+export class ScriptFace implements ClockFace {
+    private readonly _canvas = new Canvas();
+    readonly actor = this._canvas.actor;
+    readonly drawsDate = true;
+
+    render(time: FaceTime, style: FaceStyle) {
+        const {unit, align} = style;
+        const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
+        const clock = this._canvas.text(timeText(time), style.font, {size: unit * SCRIPT.time, weight: 200});
+        const weekday = this._canvas.text((time.now.format('%A') ?? '').toLowerCase(), SCRIPT_FONT,
+            {size: unit * SCRIPT.weekday, weight: 700});
+        const date = style.showDate
+            ? this._canvas.text((time.now.format('%-d %B %Y') ?? '').toUpperCase(), style.smallFont,
+                {size: unit * SCRIPT.date, defaultWeight: 500, spacing: 0.3})
+            : null;
+
+        const width = Math.max(clock.ink.width, weekday.ink.width, date?.ink.width ?? 0);
+        const at = (block: Block, top: number) =>
+            ({block, x: alignOffset(align, width, block.ink.width) - block.ink.x, y: top - block.ink.y});
+        const weekdayTop = Math.max(0, clock.ink.height * SCRIPT.weekdayAt - weekday.ink.height / 2);
+        let bottom = Math.max(clock.ink.height, weekdayTop + weekday.ink.height);
+        const texts: PlacedText[] = [
+            {...at(clock, 0), color, alpha: SCRIPT.timeAlpha},
+            {...at(weekday, weekdayTop), color: accent},
+        ];
+        if (date) {
+            bottom += unit * SCRIPT.gap;
+            texts.push({...at(date, bottom), color, alpha: 0.75});
+            bottom += date.ink.height;
+        }
         this._canvas.show({width, height: bottom, texts});
     }
 }
