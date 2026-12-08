@@ -4,7 +4,9 @@ import Pango from 'gi://Pango';
 import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
+import type {FaceName} from './faceNames.js';
 import {clamp} from './geometry.js';
+import {timeInWords} from './words.js';
 
 // Font sizes as a fraction of FaceStyle.unit.
 const TIME_SIZE = 0.2;
@@ -15,8 +17,9 @@ const STACKED_LINE_HEIGHT = 0.8;
 const THIN_WEIGHT = 200;
 // Outline stroke width as a fraction of the font size.
 const OUTLINE_WIDTH = 0.025;
+const WORDS_SIZE = 0.11;
+const WORDS_LINE_HEIGHT = 0.9;
 
-export type FaceName = 'classic' | 'mixed' | 'outline';
 
 export interface FaceTime {
     /** 0 to 23, whatever the time format. */
@@ -47,6 +50,8 @@ export function createFace(name: FaceName): ClockFace {
         return new DigitsFace(true);
     case 'outline':
         return new OutlineFace();
+    case 'words':
+        return new WordsFace();
     default:
         return new DigitsFace(false);
     }
@@ -65,6 +70,23 @@ class DigitsFace implements ClockFace {
         this.actor.style = `${cssFont(style.font)} font-size: ${size}px; color: ${style.color};`;
         this.actor.clutter_text.line_alignment = style.align;
         this.actor.clutter_text.set_markup(digitsMarkup(time, style.stacked, this._mixed));
+    }
+}
+
+/** The time in words, such as EIGHT above FORTY-TWO. */
+class WordsFace implements ClockFace {
+    readonly actor = new St.Label({style_class: 'parallax-clock-time'});
+
+    constructor() {
+        this.actor.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+    }
+
+    render(time: FaceTime, style: FaceStyle) {
+        const size = Math.round(style.unit * WORDS_SIZE);
+        this.actor.style = `${cssFont(style.font)} font-size: ${size}px; color: ${style.color};`;
+        this.actor.clutter_text.line_alignment = style.align;
+        const text = timeInWords(time.hour, time.minute).join('\n').toUpperCase();
+        this.actor.clutter_text.set_markup(`<span line_height="${WORDS_LINE_HEIGHT}">${text}</span>`);
     }
 }
 

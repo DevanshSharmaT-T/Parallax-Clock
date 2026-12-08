@@ -6,6 +6,7 @@ import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {DIGIT_FACES, type FaceName} from './lib/faceNames.js';
 import {cacheDir} from './lib/paths.js';
 
 export default class ParallaxClockPreferences extends ExtensionPreferences {
@@ -21,12 +22,23 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     const page = new Adw.PreferencesPage({title: 'Clock', icon_name: 'preferences-system-time-symbolic'});
 
     const time = new Adw.PreferencesGroup({title: 'Time'});
-    time.add(comboRow(settings, 'time-format', 'Time format',
-        [['system', 'Follow system'], ['12h', '12-hour'], ['24h', '24-hour']]));
+    const format = comboRow(settings, 'time-format', 'Time format',
+        [['system', 'Follow system'], ['12h', '12-hour'], ['24h', '24-hour']]);
+    time.add(format);
     time.add(comboRow(settings, 'date-position', 'Date',
         [['above', 'Above the time'], ['below', 'Below the time'], ['hidden', 'Hidden']]));
-    time.add(switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes'));
+    const stack = switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes');
+    time.add(stack);
     page.add(time);
+
+    // Only faces with digits have a time format and stacking.
+    const syncDigitRows = () => {
+        format.sensitive = stack.sensitive =
+            DIGIT_FACES.includes(settings.get_string('clock-face') as FaceName);
+    };
+    syncDigitRows();
+    const faceId = settings.connect('changed::clock-face', syncDigitRows);
+    page.connect('destroy', () => settings.disconnect(faceId));
 
     const look = new Adw.PreferencesGroup({title: 'Appearance'});
     look.add(comboRow(settings, 'clock-face', 'Face', CLOCK_FACES));
@@ -86,6 +98,7 @@ const CLOCK_FACES: [string, string][] = [
     ['classic', 'Classic'],
     ['mixed', 'Mixed weight'],
     ['outline', 'Outline'],
+    ['words', 'Words'],
 ];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].

@@ -6,7 +6,8 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {createFace, cssFont, type ClockFace, type FaceName} from './faces.js';
+import type {FaceName} from './faceNames.js';
+import {createFace, cssFont, type ClockFace} from './faces.js';
 import {clamp, type Rect} from './geometry.js';
 
 // Date font size as a fraction of the monitor height, before clock-scale.
