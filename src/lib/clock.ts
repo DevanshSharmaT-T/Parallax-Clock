@@ -176,17 +176,18 @@ export class ClockLayer {
     private _render() {
         const now = GLib.DateTime.new_now_local();
         const font = Pango.FontDescription.from_string(this._settings.get_string('clock-font'));
-        this._face.render({hour: now.get_hour(), minute: now.get_minute(), use24h: this._use24h()}, {
+        const showDate = this._settings.get_string('date-position') !== 'hidden';
+        this._face.render({now, hour: now.get_hour(), minute: now.get_minute(), use24h: this._use24h()}, {
             font,
             unit: this._monitorHeight * this._scale,
             color: this._color,
             stacked: this._settings.get_boolean('stack-digits'),
             align: lineAlign(this._settings.get_string('text-align')),
+            showDate,
         });
 
-        const showDate = this._settings.get_string('date-position') !== 'hidden';
-        this._date.visible = showDate;
-        if (showDate) {
+        this._date.visible = showDate && !this._face.drawsDate;
+        if (this._date.visible) {
             const dateSize = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
             this._date.style = `${cssFont(font, 600)} font-size: ${dateSize}px; color: ${this._color};`;
             this._date.text = now.format('%A, %B %-d') ?? '';

@@ -11,6 +11,7 @@
     <value nick="outline" value="2"/>
     <value nick="words" value="3"/>
     <value nick="analog" value="4"/>
+    <value nick="bold" value="5"/>
   </enum>
   <enum id="org.gnome.shell.extensions.parallax-clock.DatePosition">
     <value nick="above" value="0"/>
@@ -28,7 +29,7 @@
     <key name="clock-face" enum="org.gnome.shell.extensions.parallax-clock.ClockFace">
       <default>'classic'</default>
       <summary>How the time is drawn</summary>
-      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands.</description>
+      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date.</description>
     </key>
     <key name="time-format" enum="org.gnome.shell.extensions.parallax-clock.TimeFormat">
       <default>'system'</default>

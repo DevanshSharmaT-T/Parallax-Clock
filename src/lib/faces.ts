@@ -1,11 +1,15 @@
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
+import type GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
+import {parseColor, type CairoContext} from './canvas.js';
+import {BoldFace} from './canvasFaces.js';
 import type {FaceName} from './faceNames.js';
 import {clamp} from './geometry.js';
+import {displayHour, pad, type ClockTime} from './timeFormat.js';
 import {timeInWords} from './words.js';
 
 // Font sizes as a fraction of FaceStyle.unit.
@@ -25,12 +29,8 @@ const HOUR_HAND = {length: 0.5, width: 0.07};
 const MINUTE_HAND = {length: 0.78, width: 0.045};
 const HUB_RADIUS = 0.07;
 
-
-export interface FaceTime {
-    /** 0 to 23, whatever the time format. */
-    hour: number;
-    minute: number;
-    use24h: boolean;
+export interface FaceTime extends ClockTime {
+    now: GLib.DateTime;
 }
 
 export interface FaceStyle {
@@ -41,11 +41,15 @@ export interface FaceStyle {
     color: string;
     stacked: boolean;
     align: Pango.Alignment;
+    /** False when the date is set to hidden. */
+    showDate: boolean;
 }
 
 /** One way of drawing the time. The clock layer places the actor and the date. */
 export interface ClockFace {
     readonly actor: Clutter.Actor;
+    /** The face lays out the date itself, so the clock layer shows none. */
+    readonly drawsDate: boolean;
     render(time: FaceTime, style: FaceStyle): void;
 }
 
@@ -59,6 +63,8 @@ export function createFace(name: FaceName): ClockFace {
         return new WordsFace();
     case 'analog':
         return new AnalogFace();
+    case 'bold':
+        return new BoldFace();
     default:
         return new DigitsFace(false);
     }
@@ -67,6 +73,7 @@ export function createFace(name: FaceName): ClockFace {
 /** Hours and minutes as text, on one line or stacked; `mixed` makes the hours thin. */
 class DigitsFace implements ClockFace {
     readonly actor = new St.Label({style_class: 'parallax-clock-time'});
+    readonly drawsDate = false;
 
     constructor(private readonly _mixed: boolean) {
         this.actor.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
@@ -83,6 +90,7 @@ class DigitsFace implements ClockFace {
 /** The time in words, such as EIGHT above FORTY-TWO. */
 class WordsFace implements ClockFace {
     readonly actor = new St.Label({style_class: 'parallax-clock-time'});
+    readonly drawsDate = false;
 
     constructor() {
         this.actor.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
@@ -97,23 +105,10 @@ class WordsFace implements ClockFace {
     }
 }
 
-/** The parts of a GJS cairo context the faces use; its types declare none. */
-interface CairoContext {
-    moveTo(x: number, y: number): void;
-    lineTo(x: number, y: number): void;
-    arc(x: number, y: number, radius: number, angle1: number, angle2: number): void;
-    setSourceRGBA(red: number, green: number, blue: number, alpha: number): void;
-    setLineWidth(width: number): void;
-    setLineJoin(join: number): void;
-    setLineCap(cap: number): void;
-    stroke(): void;
-    fill(): void;
-    $dispose(): void;
-}
-
 /** The digits as hollow shapes: only the outline of each glyph is drawn. */
 class OutlineFace implements ClockFace {
     readonly actor = new St.DrawingArea({style_class: 'parallax-clock-time'});
+    readonly drawsDate = false;
     private _font = new Pango.FontDescription();
     private _markup = '';
     private _align = Pango.Alignment.CENTER;
@@ -165,6 +160,7 @@ class OutlineFace implements ClockFace {
 /** A dial with twelve hour marks and two hands. */
 class AnalogFace implements ClockFace {
     readonly actor = new St.DrawingArea({style_class: 'parallax-clock-time'});
+    readonly drawsDate = false;
     private _hour = 0;
     private _minute = 0;
     private _color: [number, number, number] = [1, 1, 1];
@@ -224,12 +220,6 @@ function digitsMarkup(time: FaceTime, stacked: boolean, mixed: boolean): string 
         : `${hours}${pad(time.minute)}`;
 }
 
-/** Components from 0 to 1 of a CSS color such as '#rrggbb'. */
-function parseColor(color: string): [number, number, number] {
-    const [ok, parsed] = Clutter.color_from_string(color);
-    return ok ? [parsed.red / 255, parsed.green / 255, parsed.blue / 255] : [1, 1, 1];
-}
-
 /** CSS for a font description; `maxWeight` caps the weight, e.g. for small text. */
 export function cssFont(desc: Pango.FontDescription, maxWeight = 900): string {
     const fields = desc.get_set_fields();
@@ -246,12 +236,4 @@ export function cssFont(desc: Pango.FontDescription, maxWeight = 900): string {
 /** St only accepts multiples of 100 for font-weight. */
 function cssWeight(weight: number): number {
     return clamp(Math.round(weight / 100) * 100, 100, 900);
-}
-
-function displayHour({hour, use24h}: FaceTime): number {
-    return use24h ? hour : hour % 12 || 12;
-}
-
-function pad(value: number): string {
-    return `${value}`.padStart(2, '0');
 }

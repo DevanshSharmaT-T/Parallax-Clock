@@ -100,6 +100,7 @@ const CLOCK_FACES: [string, string][] = [
     ['outline', 'Outline'],
     ['words', 'Words'],
     ['analog', 'Analog'],
+    ['bold', 'Bold fade'],
 ];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].
