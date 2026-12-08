@@ -1,0 +1,21 @@
+{
+  "default": "rmbg-1.4",
+  "models": {
+    "rmbg-1.4": {
+      "label": "BRIA RMBG-1.4",
+      "license": "non-commercial use only",
+      "license_url": "https://huggingface.co/briaai/RMBG-1.4",
+      "file": "rmbg-1.4.onnx",
+      "size": 176153355,
+      "sha256": "8cafcf770b06757c4eaced21b1a88e57fd2b66de01b8045f35f01535ba742e0f",
+      "urls": [
+        "https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model.onnx",
+        "https://hf-mirror.com/briaai/RMBG-1.4/resolve/main/onnx/model.onnx"
+      ],
+      "input_size": [1024, 1024],
+      "mean": [0.5, 0.5, 0.5],
+      "std": [1.0, 1.0, 1.0],
+      "output": "probability"
+    }
+  }
+}
