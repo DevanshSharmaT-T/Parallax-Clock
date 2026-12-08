@@ -1,0 +1,211 @@
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import GnomeDesktop from 'gi://GnomeDesktop';
+import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
+import St from 'gi://St';
+
+import {clamp, type Rect} from './geometry.js';
+
+// Font sizes as a fraction of the monitor height, before clock-scale.
+const TIME_SIZE = 0.2;
+const STACKED_TIME_SIZE = 0.17;
+const DATE_SIZE = 0.026;
+// Pango line_height factor that pulls stacked hours and minutes together.
+const STACKED_LINE_HEIGHT = 0.8;
+
+const MIN_SCALE = 0.3;
+const MAX_SCALE = 3.0;
+
+/** The date and time labels, aligned inside the container passed to the constructor. */
+export class ClockLayer {
+    readonly actor: St.Widget;
+    private readonly _date: St.Label;
+    private readonly _time: St.Label;
+    private readonly _xAlign: Clutter.AlignConstraint;
+    private readonly _yAlign: Clutter.AlignConstraint;
+    private readonly _wallClock = new GnomeDesktop.WallClock();
+    private readonly _interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    private _signals: [GObject.Object, number][] = [];
+    private _monitorHeight = 1080;
+    private _scale: number;
+    private _color = '#ffffff';
+
+    constructor(private readonly _settings: Gio.Settings, container: Clutter.Actor) {
+        this.actor = new St.Widget({
+            style_class: 'parallax-clock',
+            layout_manager: new Clutter.BoxLayout({orientation: Clutter.Orientation.VERTICAL}),
+        });
+        this._date = new St.Label({style_class: 'parallax-clock-date', x_align: Clutter.ActorAlign.CENTER});
+        this._time = new St.Label({style_class: 'parallax-clock-time', x_align: Clutter.ActorAlign.CENTER});
+        this._time.clutter_text.line_alignment = Pango.Alignment.CENTER;
+        for (const label of [this._date, this._time]) {
+            label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+            this.actor.add_child(label);
+        }
+
+        // Alignment factors keep the whole clock on screen: 0 is the left or
+        // top edge of the container, 1 the right or bottom edge.
+        this._xAlign = new Clutter.AlignConstraint({source: container, align_axis: Clutter.AlignAxis.X_AXIS});
+        this._yAlign = new Clutter.AlignConstraint({source: container, align_axis: Clutter.AlignAxis.Y_AXIS});
+        this.actor.add_constraint(this._xAlign);
+        this.actor.add_constraint(this._yAlign);
+
+        this._scale = _settings.get_double('clock-scale');
+        this._signals.push(
+            [_settings, _settings.connect('changed', (_s, key: string) => this._onSettingChanged(key))],
+            [this._interface, this._interface.connect('changed::clock-format', () => this._updateText())],
+            [this._wallClock, this._wallClock.connect('notify::clock', () => this._updateText())],
+        );
+
+        this._applyAlignment();
+        this._applyStyle();
+        this._updateText();
+    }
+
+    /** Clock bounds inside the container. */
+    get bounds(): Rect {
+        const box = this.actor.get_allocation_box();
+        return {x: box.x1, y: box.y1, width: box.get_width(), height: box.get_height()};
+    }
+
+    get alignment(): [number, number] {
+        return [this._xAlign.factor, this._yAlign.factor];
+    }
+
+    get scale(): number {
+        return this._scale;
+    }
+
+    /** Font sizes follow the monitor height. */
+    setMonitorHeight(height: number) {
+        if (height !== this._monitorHeight) {
+            this._monitorHeight = height;
+            this._applyStyle();
+        }
+    }
+
+    setColor(color: string) {
+        if (color !== this._color) {
+            this._color = color;
+            this._applyStyle();
+        }
+    }
+
+    /** Previews a position without saving it; see saveLayout(). */
+    setAlignment(x: number, y: number) {
+        this._xAlign.factor = clamp(x, 0, 1);
+        this._yAlign.factor = clamp(y, 0, 1);
+    }
+
+    /** Previews a size without saving it; see saveLayout(). */
+    setScale(scale: number) {
+        this._scale = clamp(scale, MIN_SCALE, MAX_SCALE);
+        this._applyStyle();
+    }
+
+    saveLayout() {
+        const round = (value: number) => Math.round(value * 1000) / 1000;
+        this._settings.set_double('clock-x', round(this._xAlign.factor));
+        this._settings.set_double('clock-y', round(this._yAlign.factor));
+        this._settings.set_double('clock-scale', round(this._scale));
+    }
+
+    destroy() {
+        for (const [object, id] of this._signals)
+            object.disconnect(id);
+        this._signals = [];
+        // Stops the wall clock's timer now rather than whenever it is collected.
+        this._wallClock.run_dispose();
+        this.actor.destroy();
+    }
+
+    private _onSettingChanged(key: string) {
+        switch (key) {
+        case 'clock-x':
+        case 'clock-y':
+            this._applyAlignment();
+            break;
+        case 'clock-scale':
+            this._scale = this._settings.get_double('clock-scale');
+            this._applyStyle();
+            break;
+        case 'clock-font':
+        case 'clock-opacity':
+            this._applyStyle();
+            break;
+        case 'stack-digits':
+            this._applyStyle();
+            this._updateText();
+            break;
+        case 'time-format':
+        case 'show-date':
+            this._updateText();
+            break;
+        }
+    }
+
+    private _applyAlignment() {
+        this.setAlignment(this._settings.get_double('clock-x'), this._settings.get_double('clock-y'));
+    }
+
+    private _applyStyle() {
+        const desc = Pango.FontDescription.from_string(this._settings.get_string('clock-font'));
+        const fields = desc.get_set_fields();
+        const family = fields & Pango.FontMask.FAMILY ? desc.get_family() : null;
+        const weight = fields & Pango.FontMask.WEIGHT ? desc.get_weight() : Pango.Weight.BOLD;
+        const italic = fields & Pango.FontMask.STYLE && desc.get_style() !== Pango.Style.NORMAL;
+        const font = [
+            family ? `font-family: "${family.replace(/["\\]/g, '\\$&')}";` : '',
+            `font-style: ${italic ? 'italic' : 'normal'};`,
+        ].join(' ');
+
+        const stacked = this._settings.get_boolean('stack-digits');
+        const timeSize = Math.round(this._monitorHeight * (stacked ? STACKED_TIME_SIZE : TIME_SIZE) * this._scale);
+        const dateSize = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
+        this._time.style =
+            `${font} font-weight: ${cssWeight(weight)}; font-size: ${timeSize}px; color: ${this._color};`;
+        this._date.style =
+            `${font} font-weight: ${cssWeight(Math.min(weight, 600))}; font-size: ${dateSize}px; color: ${this._color};`;
+        this.actor.opacity = Math.round(this._settings.get_double('clock-opacity') * 255);
+    }
+
+    private _updateText() {
+        const now = GLib.DateTime.new_now_local();
+        const use24h = this._use24h();
+        let hour = now.get_hour();
+        if (!use24h)
+            hour = hour % 12 || 12;
+        const minutes = pad(now.get_minute());
+
+        this._time.clutter_text.set_markup(this._settings.get_boolean('stack-digits')
+            ? `<span line_height="${STACKED_LINE_HEIGHT}">${pad(hour)}\n${minutes}</span>`
+            : `${use24h ? pad(hour) : hour}:${minutes}`);
+
+        const showDate = this._settings.get_boolean('show-date');
+        this._date.visible = showDate;
+        if (showDate)
+            this._date.text = now.format('%A, %B %-d') ?? '';
+    }
+
+    private _use24h(): boolean {
+        switch (this._settings.get_string('time-format')) {
+        case '12h':
+            return false;
+        case '24h':
+            return true;
+        default:
+            return this._interface.get_string('clock-format') === '24h';
+        }
+    }
+}
+
+function pad(value: number): string {
+    return `${value}`.padStart(2, '0');
+}
+
+/** St only accepts multiples of 100 for font-weight. */
+function cssWeight(weight: number): number {
+    return clamp(Math.round(weight / 100) * 100, 100, 900);
+}
