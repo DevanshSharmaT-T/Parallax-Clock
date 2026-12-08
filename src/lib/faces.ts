@@ -111,7 +111,6 @@ class DigitsFace implements ClockFace {
         const size = Math.round(style.unit * (style.stacked ? STACKED_TIME_SIZE : TIME_SIZE));
         this.actor.style = labelStyle(style, size);
         this.actor.opacity = Math.round(style.timeOpacity * 255);
-        this.actor.clutter_text.line_alignment = style.align;
         this.actor.clutter_text.set_markup(digitsMarkup(time, style.stacked, this._mixed));
     }
 }
@@ -129,7 +128,6 @@ class WordsFace implements ClockFace {
         const size = Math.round(style.unit * WORDS_SIZE);
         this.actor.style = labelStyle(style, size);
         this.actor.opacity = Math.round(style.timeOpacity * 255);
-        this.actor.clutter_text.line_alignment = style.align;
         const text = timeInWords(time.hour, time.minute).join('\n').toUpperCase();
         this.actor.clutter_text.set_markup(`<span line_height="${WORDS_LINE_HEIGHT}">${text}</span>`);
     }
@@ -259,10 +257,15 @@ function digitsMarkup(time: FaceTime, stacked: boolean, mixed: boolean): string 
         : `${hours}${pad(time.minute)}`;
 }
 
-/** CSS for a face drawn as an St label, `size` pixels high. */
+/**
+ * CSS for a face drawn as an St label, `size` pixels high. The lines are
+ * aligned here: St resets line_alignment from text-align on every restyle.
+ */
 function labelStyle(style: FaceStyle, size: number): string {
+    const align = style.align === Pango.Alignment.LEFT ? 'left'
+        : style.align === Pango.Alignment.RIGHT ? 'right' : 'center';
     return `${cssFont(style.font)} font-size: ${size}px; color: ${style.color}; ` +
-        `letter-spacing: ${Math.round(size * style.letterSpacing)}px;`;
+        `letter-spacing: ${Math.round(size * style.letterSpacing)}px; text-align: ${align};`;
 }
 
 /** CSS for a font description; `maxWeight` caps the weight, e.g. for small text. */
