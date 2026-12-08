@@ -6,8 +6,8 @@
   install_backend.py install [--model NAME]   set up everything, printing JSON progress lines
 
 Creates a private virtual environment with the packages in requirements.txt,
-downloads the model (verified against its SHA-256) and installs the default
-clock font. Uses only the standard library, so any system Python 3.10+ works.
+downloads the model (verified against its SHA-256) and installs the clock
+fonts. Uses only the standard library, so any system Python 3.10+ works.
 """
 
 import argparse
@@ -24,8 +24,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REGISTRY = HERE / 'models.json'
 REQUIREMENTS = HERE / 'requirements.txt'
-FONT_FILE = HERE.parent / 'fonts' / 'Antonio-VariableFont_wght.ttf'
-FONT_FAMILY = 'Antonio'
+FONT_SOURCE = HERE.parent / 'fonts'
+# Font file, family, and its license file in FONT_SOURCE.
+FONTS = [
+    ('Antonio-VariableFont_wght.ttf', 'Antonio', 'OFL.txt'),
+    ('DancingScript-VariableFont_wght.ttf', 'Dancing Script', 'DancingScript-OFL.txt'),
+]
 CHUNK = 1 << 20
 
 
@@ -86,13 +90,17 @@ def model_ready(spec, verify):
     return not verify or sha256(path) == spec['sha256']
 
 
-def font_ready():
-    if (FONTS_DIR / FONT_FILE.name).is_file():
+def font_installed(file, family):
+    if (FONTS_DIR / file).is_file():
         return True
     if shutil.which('fc-list'):
-        listed = subprocess.run(['fc-list', f':family={FONT_FAMILY}', 'family'], capture_output=True, text=True)
+        listed = subprocess.run(['fc-list', f':family={family}', 'family'], capture_output=True, text=True)
         return bool(listed.stdout.strip())
     return False
+
+
+def missing_fonts():
+    return [font for font in FONTS if not font_installed(font[0], font[1])]
 
 
 def status(args):
@@ -120,7 +128,7 @@ def status(args):
             'license': spec['license'],
             'installed': model,
         },
-        'font': font_ready(),
+        'font': not missing_fonts(),
     }))
 
 
@@ -186,13 +194,15 @@ def download(url, path, spec):
         raise InstallError('checksum mismatch')
 
 
-def install_font():
-    if font_ready():
+def install_fonts():
+    missing = missing_fonts()
+    if not missing:
         return
-    emit('step', message='Installing the clock font')
+    emit('step', message='Installing the clock fonts')
     FONTS_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(FONT_FILE, FONTS_DIR / FONT_FILE.name)
-    shutil.copy2(FONT_FILE.with_name('OFL.txt'), FONTS_DIR / 'Antonio-OFL.txt')
+    for file, family, license_file in missing:
+        shutil.copy2(FONT_SOURCE / file, FONTS_DIR / file)
+        shutil.copy2(FONT_SOURCE / license_file, FONTS_DIR / f"{family.replace(' ', '')}-OFL.txt")
     if shutil.which('fc-cache'):
         subprocess.run(['fc-cache', str(FONTS_DIR)], capture_output=True)
 
@@ -202,7 +212,7 @@ def install(args):
     create_venv()
     install_packages()
     download_model(spec)
-    install_font()
+    install_fonts()
     emit('done')
 
 
