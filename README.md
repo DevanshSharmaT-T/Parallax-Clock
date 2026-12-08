@@ -96,8 +96,9 @@ The installer:
   installs `worker/requirements.txt` into it
 - downloads the model to `~/.local/share/parallax-clock/models/` and checks its
   SHA-256 checksum
-- installs the Antonio font to `~/.local/share/fonts/parallax-clock/`, unless
-  Antonio is already installed
+- installs the clock fonts (Antonio, Dancing Script and Orbitron) to
+  `~/.local/share/fonts/parallax-clock/`, skipping any that are already
+  installed
 
 These paths follow `XDG_DATA_HOME` when it is set. Run `install_backend.py
 status` to see what is missing.
@@ -112,18 +113,17 @@ but nothing is drawn in front of it.
 ```
 
 The script asks first; `-y` skips the question. It removes the extension, its
-settings, the AI backend, the cache, and the font the backend installed.
+settings, the AI backend, the cache, and the fonts the backend installed.
 
 ## Usage
 
 Open the preferences from the Extensions app or with
 `gnome-extensions prefs parallax-clock@devanshsharmat-t.github.io`.
 
-**Clock page**: time format (follow system, 12-hour or 24-hour), the date
-above or below the time or hidden, stacked digits (hours above minutes), face,
-left, center or right alignment, font, color from the wallpaper or a color you
-choose, size (30% to 300%), opacity and position. Position presets put the
-clock at the top left, top center, center or bottom left in one click.
+**Style page**: the face, stacked digits (hours above minutes), left, center
+or right alignment, the clock font and a font for small text such as the date,
+color from the wallpaper or two colors you choose, size (30% to 300%) and
+opacity. Fine tuning sets the letter spacing, fade and opacity of the time.
 
 The faces are:
 
@@ -133,10 +133,43 @@ The faces are:
 - **Words**: the time spelled out on a 12-hour clock, such as EIGHT above
   FORTY-TWO.
 - **Analog**: a dial with hour marks and two hands.
+- **Bold fade**: a small letter-spaced date above a heavy time that fades
+  towards its bottom.
+- **Two-tone stack**: hours above minutes in two colors, crossed like a
+  checkerboard.
+- **Poster**: a giant fading day number with the month across it, the time
+  below and the weekday running up the side.
+- **Script**: a thin faded time with the weekday handwritten across it and a
+  spaced date line below. Uses Dancing Script.
+- **Tech**: a greeting, a big weekday in Orbitron and the date and time,
+  between two thin rules.
+- **Split**: a big time with the weekday, date and AM or PM beside it.
+- **Info line**: a big time over one line such as AM | Thursday | 8 December
+  2026.
 
-The time format and stacked digits apply to the classic, mixed weight and
-outline faces. The font applies to every face except analog; the date always
-uses it.
+Notes on the faces:
+
+- Stacked digits apply to the classic, mixed weight and outline faces.
+- Words and analog ignore the time format.
+- Analog ignores the clock font.
+- The second color is used by two-tone stack, poster, script, tech, split, info
+  line and the greeting. With color from the wallpaper on, it is a stronger
+  tint of the wallpaper's hue.
+- The fade setting applies to bold fade and poster.
+- Poster and split are laid out left to right and ignore the alignment
+  setting.
+- Faces from bold fade on lay out their own date: putting the date above or
+  below the time does not move it, but hiding the date does hide it.
+
+**Clock page**: time format (follow system, 12-hour or 24-hour), the date
+above or below the time or hidden, the date format, an optional greeting (GOOD
+EVENING) and the position. Position presets put the clock at the top left, top
+center, center or bottom left in one click.
+
+The date format offers common patterns, or a pattern of your own in GLib's
+[`g_date_time_format()`](https://docs.gtk.org/glib/method.DateTime.format.html)
+codes, such as `%a %-d %b` for Tue 8 Dec. Face default lets each face use its
+own pattern. Poster, tech and split show the date in parts and ignore it.
 
 **Place on desktop**: windows and desktop icons sit above the clock and take
 its clicks, so the clock is placed in a separate view. On the Clock page, click
@@ -244,9 +277,16 @@ of each recent wallpaper. Clear it from the Depth page, or delete the folder.
 - Inspired by [Depth Clock](https://github.com/suraj-yadav0/depth-clock) by
   suraj-yadav0. Parallax Clock is a separate implementation and copies none of
   its code.
-- Clock font: [Antonio](https://github.com/googlefonts/antonioFont) by The
-  Antonio Project Authors, under the SIL Open Font License 1.1
-  (`fonts/OFL.txt`).
+- Several faces are modeled on the styles of the Desktop Clock mod in
+  [windhawk-wallpaper-adaptive-widgets](https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets)
+  by sarthakaksh (MIT). They are written anew for GNOME; no code is copied.
+- Fonts, all under the SIL Open Font License 1.1:
+  - [Antonio](https://github.com/googlefonts/antonioFont) by The Antonio
+    Project Authors (`fonts/OFL.txt`)
+  - [Dancing Script](https://github.com/googlefonts/DancingScript) by The
+    Dancing Script Project Authors (`fonts/DancingScript-OFL.txt`)
+  - [Orbitron](https://github.com/theleagueof/orbitron) by The Orbitron
+    Project Authors (`fonts/Orbitron-OFL.txt`)
 - Subject detection: [BRIA RMBG-1.4](https://huggingface.co/briaai/RMBG-1.4) by
   BRIA AI, run with ONNX Runtime, NumPy and Pillow.
 - Screenshot wallpapers: "Little numbat boy" by azskalt and "Monument valley"
@@ -255,6 +295,6 @@ of each recent wallpaper. Clear it from the Depth page, or delete the folder.
 
 ## License
 
-GPL-3.0-or-later; see `LICENSE`. The Antonio font is under the SIL Open Font
-License 1.1, the screenshots in `assets/` are under CC BY-SA 4.0, and the model
+GPL-3.0-or-later; see `LICENSE`. The fonts in `fonts/` are under the SIL Open
+Font License 1.1, the screenshots in `assets/` are under CC BY-SA 4.0, and the model
 has its own license (see Model license).
