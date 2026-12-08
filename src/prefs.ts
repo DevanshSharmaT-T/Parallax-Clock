@@ -1,0 +1,330 @@
+import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Gtk from 'gi://Gtk';
+import Pango from 'gi://Pango';
+import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import {cacheDir} from './lib/paths.js';
+
+export default class ParallaxClockPreferences extends ExtensionPreferences {
+    override fillPreferencesWindow(window: Adw.PreferencesWindow) {
+        const settings = this.getSettings();
+        const installer = GLib.build_filenamev([this.path, 'worker', 'install_backend.py']);
+        window.add(clockPage(settings));
+        window.add(depthPage(window, settings, installer));
+    }
+}
+
+function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
+    const page = new Adw.PreferencesPage({title: 'Clock', icon_name: 'preferences-system-time-symbolic'});
+
+    const time = new Adw.PreferencesGroup({title: 'Time'});
+    time.add(comboRow(settings, 'time-format', 'Time format',
+        [['system', 'Follow system'], ['12h', '12-hour'], ['24h', '24-hour']]));
+    time.add(switchRow(settings, 'show-date', 'Show date'));
+    time.add(switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes'));
+    page.add(time);
+
+    const look = new Adw.PreferencesGroup({title: 'Appearance'});
+    look.add(fontRow(settings));
+    look.add(switchRow(settings, 'auto-color', 'Color from wallpaper',
+        'A readable tint of the wallpaper, picked for where the clock sits'));
+    look.add(colorRow(settings));
+    look.add(percentRow(settings, 'clock-scale', 'Size', 30, 300));
+    look.add(percentRow(settings, 'clock-opacity', 'Opacity', 10, 100));
+    page.add(look);
+
+    const position = new Adw.PreferencesGroup({
+        title: 'Position',
+        description: '0 % puts the clock against the left or top edge, 100 % against the right or bottom edge.',
+    });
+    const placeButton = new Gtk.Button({label: 'Start', valign: Gtk.Align.CENTER});
+    placeButton.connect('clicked', () => settings.set_boolean('edit-mode', true));
+    const placeRow = new Adw.ActionRow({
+        title: 'Place on desktop',
+        subtitle: 'Drag the clock over your wallpaper, scroll to resize',
+        activatable_widget: placeButton,
+    });
+    placeRow.add_suffix(placeButton);
+    position.add(placeRow);
+    position.add(percentRow(settings, 'clock-x', 'Horizontal', 0, 100));
+    position.add(percentRow(settings, 'clock-y', 'Vertical', 0, 100));
+    page.add(position);
+
+    return page;
+}
+
+function depthPage(window: Adw.PreferencesWindow, settings: Gio.Settings, installer: string): Adw.PreferencesPage {
+    const page = new Adw.PreferencesPage({title: 'Depth', icon_name: 'image-x-generic-symbolic'});
+
+    const effect = new Adw.PreferencesGroup({title: 'Depth effect'});
+    effect.add(switchRow(settings, 'enable-depth', 'Subject in front of the clock'));
+    effect.add(switchRow(settings, 'legibility-guard', 'Keep the clock readable',
+        'Shows the whole clock when the subject would hide most of it'));
+    page.add(effect);
+
+    const backend = new Adw.PreferencesGroup({
+        title: 'AI backend',
+        description: 'Finds the subject of your wallpaper on this computer. Images never leave it.',
+    });
+    const backendRow = new BackendRow(window, settings, installer);
+    backend.add(backendRow.row);
+    backend.add(cacheRow(window));
+    page.add(backend);
+
+    return page;
+}
+
+function switchRow(settings: Gio.Settings, key: string, title: string, subtitle?: string): Adw.SwitchRow {
+    const row = new Adw.SwitchRow({title, subtitle: subtitle ?? ''});
+    settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
+function comboRow(settings: Gio.Settings, key: string, title: string, choices: [string, string][]): Adw.ComboRow {
+    const row = new Adw.ComboRow({title, model: Gtk.StringList.new(choices.map(([, label]) => label))});
+    const sync = () => {
+        row.selected = Math.max(0, choices.findIndex(([value]) => value === settings.get_string(key)));
+    };
+    sync();
+    const id = settings.connect(`changed::${key}`, sync);
+    row.connect('notify::selected', () => {
+        const value = choices[row.selected]?.[0];
+        if (value && value !== settings.get_string(key))
+            settings.set_string(key, value);
+    });
+    row.connect('destroy', () => settings.disconnect(id));
+    return row;
+}
+
+/** Shows a double setting as a whole percentage. */
+function percentRow(settings: Gio.Settings, key: string, title: string, min: number, max: number): Adw.SpinRow {
+    const row = Adw.SpinRow.new_with_range(min, max, 1);
+    row.title = title;
+    const percent = () => Math.round(settings.get_double(key) * 100);
+    row.value = percent();
+    const id = settings.connect(`changed::${key}`, () => {
+        row.value = percent();
+    });
+    row.connect('notify::value', () => {
+        // Compare in whole percent so finer values the shell saved survive.
+        if (row.value !== percent())
+            settings.set_double(key, row.value / 100);
+    });
+    row.connect('destroy', () => settings.disconnect(id));
+    return row;
+}
+
+function fontRow(settings: Gio.Settings): Adw.ActionRow {
+    const button = new Gtk.FontDialogButton({
+        dialog: new Gtk.FontDialog({title: 'Clock font'}),
+        level: Gtk.FontLevel.FACE,
+        use_font: true,
+        valign: Gtk.Align.CENTER,
+        font_desc: Pango.FontDescription.from_string(settings.get_string('clock-font')),
+    });
+    button.connect('notify::font-desc', () => {
+        const desc = button.font_desc;
+        if (!desc)
+            return;
+        desc.unset_fields(Pango.FontMask.SIZE);
+        const value = desc.to_string();
+        if (value !== settings.get_string('clock-font'))
+            settings.set_string('clock-font', value);
+    });
+    const row = new Adw.ActionRow({title: 'Font', activatable_widget: button});
+    row.add_suffix(button);
+    return row;
+}
+
+function colorRow(settings: Gio.Settings): Adw.ActionRow {
+    const button = new Gtk.ColorDialogButton({
+        dialog: new Gtk.ColorDialog({title: 'Clock color', with_alpha: false}),
+        valign: Gtk.Align.CENTER,
+    });
+    const sync = () => {
+        const rgba = new Gdk.RGBA();
+        if (rgba.parse(settings.get_string('clock-color')))
+            button.rgba = rgba;
+    };
+    sync();
+    const id = settings.connect('changed::clock-color', sync);
+    button.connect('notify::rgba', () => {
+        const {red, green, blue} = button.rgba;
+        const hex = `#${[red, green, blue].map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('')}`;
+        if (hex !== settings.get_string('clock-color'))
+            settings.set_string('clock-color', hex);
+    });
+    const row = new Adw.ActionRow({
+        title: 'Color',
+        subtitle: 'Used when the color does not come from the wallpaper',
+        activatable_widget: button,
+    });
+    row.add_suffix(button);
+    row.connect('destroy', () => settings.disconnect(id));
+    settings.bind('auto-color', row, 'sensitive', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+    return row;
+}
+
+function cacheRow(window: Adw.PreferencesWindow): Adw.ActionRow {
+    const button = new Gtk.Button({label: 'Clear', valign: Gtk.Align.CENTER});
+    const row = new Adw.ActionRow({title: 'Cached results', activatable_widget: button});
+    row.add_suffix(button);
+
+    // Preferences run in their own process, so blocking file calls are fine here.
+    const files = (): Gio.File[] => {
+        const dir = Gio.File.new_for_path(cacheDir());
+        const found: Gio.File[] = [];
+        try {
+            const children = dir.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
+            for (let info = children.next_file(null); info; info = children.next_file(null))
+                found.push(dir.get_child(info.get_name()));
+        } catch {
+            // No cache directory yet.
+        }
+        return found;
+    };
+    const sync = () => {
+        const count = files().filter(file => file.get_basename()?.endsWith('.json')).length;
+        row.subtitle = count === 1 ? '1 wallpaper' : `${count} wallpapers`;
+        button.sensitive = count > 0;
+    };
+    button.connect('clicked', () => {
+        for (const file of files())
+            file.delete(null);
+        sync();
+        window.add_toast(new Adw.Toast({title: 'Cache cleared. Wallpapers are processed again when shown.'}));
+    });
+    sync();
+    return row;
+}
+
+interface BackendStatus {
+    ready: boolean;
+    problem: string | null;
+    model: {label: string; license: string};
+}
+
+type InstallerEvent =
+    {event: 'step'; message: string} |
+    {event: 'progress'; message: string; fraction: number} |
+    {event: 'error'; message: string} |
+    {event: 'done'};
+
+/** Shows whether the Python backend is installed and runs its installer. */
+class BackendRow {
+    readonly row = new Adw.ActionRow({title: 'Status', subtitle: 'Checking…'});
+    private readonly _button = new Gtk.Button({label: 'Install', valign: Gtk.Align.CENTER, sensitive: false});
+    private readonly _python = GLib.find_program_in_path('python3');
+    private _installer: Gio.Subprocess | null = null;
+    private _lastError: string | null = null;
+    private _closed = false;
+
+    constructor(
+        private readonly _window: Adw.PreferencesWindow,
+        private readonly _settings: Gio.Settings,
+        private readonly _script: string,
+    ) {
+        this.row.add_suffix(this._button);
+        this._button.connect('clicked', () => this._install());
+        // An unfinished download is retried from scratch next time.
+        _window.connect('close-request', () => {
+            this._closed = true;
+            this._installer?.force_exit();
+            return false;
+        });
+        this._refresh();
+    }
+
+    private _argv(command: string): string[] {
+        return [this._python ?? 'python3', this._script, command, '--model', this._settings.get_string('model')];
+    }
+
+    private _refresh() {
+        if (!this._python) {
+            this.row.subtitle = 'Python 3 is not installed';
+            return;
+        }
+        const proc = Gio.Subprocess.new(this._argv('status'),
+            Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+        proc.communicate_utf8_async(null, null, (_proc, result) => {
+            try {
+                const [, stdout] = proc.communicate_utf8_finish(result);
+                const status = JSON.parse(stdout ?? '') as BackendStatus;
+                const model = `${status.model.label} (${status.model.license})`;
+                this.row.subtitle = status.ready ? `Ready · ${model}` : `${status.problem} · ${model}`;
+                this._button.label = status.ready ? 'Reinstall' : 'Install';
+            } catch (e) {
+                this.row.subtitle = `Could not check the backend: ${e}`;
+            }
+            this._button.sensitive = true;
+        });
+    }
+
+    private _install() {
+        this._button.sensitive = false;
+        this._lastError = null;
+        this.row.subtitle = 'Starting…';
+        const proc = Gio.Subprocess.new(this._argv('install'),
+            Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE);
+        this._installer = proc;
+
+        const stdout = proc.get_stdout_pipe();
+        if (!stdout)
+            return;
+        const lines = new Gio.DataInputStream({base_stream: stdout, close_base_stream: true});
+        const readNext = () => lines.read_line_async(GLib.PRIORITY_DEFAULT, null, (_stream, result) => {
+            let line: string | null;
+            try {
+                [line] = lines.read_line_finish_utf8(result);
+            } catch {
+                line = null;
+            }
+            if (line === null)
+                return;
+            this._onInstallerOutput(line);
+            readNext();
+        });
+        readNext();
+
+        proc.wait_async(null, (_proc, result) => {
+            proc.wait_finish(result);
+            this._installer = null;
+            if (this._closed)
+                return;
+            if (proc.get_successful()) {
+                this._settings.set_int('backend-revision', this._settings.get_int('backend-revision') + 1);
+                this._window.add_toast(new Adw.Toast({title: 'AI backend installed'}));
+            } else {
+                this._window.add_toast(new Adw.Toast({
+                    title: `Installation failed: ${this._lastError ?? 'see the log'}`,
+                    timeout: 0,
+                }));
+            }
+            this._refresh();
+        });
+    }
+
+    private _onInstallerOutput(line: string) {
+        let event: InstallerEvent;
+        try {
+            event = JSON.parse(line);
+        } catch {
+            return; // pip and venv chatter
+        }
+        switch (event.event) {
+        case 'step':
+            this.row.subtitle = event.message;
+            break;
+        case 'progress':
+            this.row.subtitle = `${event.message} ${Math.floor(event.fraction * 100)} %`;
+            break;
+        case 'error':
+            this._lastError = event.message;
+            this.row.subtitle = event.message;
+            break;
+        }
+    }
+}
