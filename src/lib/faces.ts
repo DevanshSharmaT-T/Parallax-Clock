@@ -6,7 +6,7 @@ import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
 import {parseColor, type CairoContext} from './canvas.js';
-import {BoldFace} from './canvasFaces.js';
+import {BoldFace, TwoToneFace} from './canvasFaces.js';
 import type {FaceName} from './faceNames.js';
 import {clamp} from './geometry.js';
 import {displayHour, pad, type ClockTime} from './timeFormat.js';
@@ -39,6 +39,8 @@ export interface FaceStyle {
     /** Monitor height times clock-scale, in pixels. */
     unit: number;
     color: string;
+    /** Second color, for faces with two. */
+    accent: string;
     stacked: boolean;
     align: Pango.Alignment;
     /** False when the date is set to hidden. */
@@ -65,6 +67,8 @@ export function createFace(name: FaceName): ClockFace {
         return new AnalogFace();
     case 'bold':
         return new BoldFace();
+    case 'twotone':
+        return new TwoToneFace();
     default:
         return new DigitsFace(false);
     }

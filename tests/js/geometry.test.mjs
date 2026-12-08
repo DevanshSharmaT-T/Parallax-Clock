@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {contrastRatio, pickClockColor, relativeLuminance} from '../../dist/lib/color.js';
+import {contrastRatio, hexToRgb, pickAccentColor, pickClockColor, relativeLuminance} from '../../dist/lib/color.js';
 import {gridMean, imageToScreen, screenToImage, wallpaperRect} from '../../dist/lib/geometry.js';
 
 const monitor = {x: 0, y: 0, width: 1920, height: 1080};
@@ -55,8 +55,20 @@ test('clock color contrasts with the background', () => {
     const accent = {h: 0.6, s: 0.5};
     for (const background of [0, 0.05, 0.2, 0.5, 0.9, 1]) {
         const hex = pickClockColor(background, accent);
-        const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-        assert.ok(contrastRatio(relativeLuminance(rgb), background) >= 3, `${hex} on ${background}`);
+        assert.ok(contrastRatio(relativeLuminance(hexToRgb(hex)), background) >= 3, `${hex} on ${background}`);
     }
     assert.equal(pickClockColor(0.02, null), '#ededed');
+});
+
+test('accent color sits on the same side as the clock color', () => {
+    // Both still read on the backgrounds that chose a light or a dark clock.
+    for (const h of [0, 0.08, 0.33, 0.6, 0.83]) {
+        const light = pickAccentColor('#ededed', {h, s: 0.3});
+        const dark = pickAccentColor('#2a2a2a', {h, s: 0.3});
+        assert.ok(contrastRatio(relativeLuminance(hexToRgb(light)), 0.02) >= 3, light);
+        assert.ok(contrastRatio(relativeLuminance(hexToRgb(dark)), 0.8) >= 3, dark);
+    }
+    // A grey wallpaper gives a grey accent rather than an arbitrary red.
+    const [r, g, b] = hexToRgb(pickAccentColor('#ededed', {h: 0, s: 0.02}));
+    assert.ok(r === g && g === b);
 });

@@ -59,3 +59,18 @@ export function pickClockColor(backgroundLuminance: number, accent: Accent | nul
     const darkContrast = contrastRatio(relativeLuminance(dark), backgroundLuminance);
     return toHex(darkContrast > lightContrast * LIGHT_PREFERENCE ? dark : light);
 }
+
+/**
+ * The second color of two-color faces: the wallpaper's hue, more saturated,
+ * and light or dark like the clock color so both read on the same background.
+ */
+export function pickAccentColor(clockColor: string, accent: Accent | null): string {
+    const light = relativeLuminance(hexToRgb(clockColor)) > 0.4;
+    // A grey wallpaper has no hue worth saturating.
+    const saturation = accent && accent.s > 0.08 ? Math.max(0.55, accent.s) : 0;
+    return toHex(hslToRgb(accent?.h ?? 0, saturation, light ? 0.72 : 0.32));
+}
+
+export function hexToRgb(hex: string): Rgb {
+    return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as Rgb;
+}

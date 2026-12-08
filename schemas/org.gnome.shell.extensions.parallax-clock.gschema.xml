@@ -12,6 +12,7 @@
     <value nick="words" value="3"/>
     <value nick="analog" value="4"/>
     <value nick="bold" value="5"/>
+    <value nick="twotone" value="6"/>
   </enum>
   <enum id="org.gnome.shell.extensions.parallax-clock.DatePosition">
     <value nick="above" value="0"/>
@@ -29,7 +30,7 @@
     <key name="clock-face" enum="org.gnome.shell.extensions.parallax-clock.ClockFace">
       <default>'classic'</default>
       <summary>How the time is drawn</summary>
-      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date.</description>
+      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date; "twotone" stacks the digits in two crossed colors.</description>
     </key>
     <key name="time-format" enum="org.gnome.shell.extensions.parallax-clock.TimeFormat">
       <default>'system'</default>
@@ -81,6 +82,10 @@
     <key name="clock-color" type="s">
       <default>'#ffffff'</default>
       <summary>Clock color used when automatic color is off</summary>
+    </key>
+    <key name="accent-color" type="s">
+      <default>'#ff9a3c'</default>
+      <summary>Second color of two-color faces, used when automatic color is off</summary>
     </key>
     <key name="enable-depth" type="b">
       <default>true</default>

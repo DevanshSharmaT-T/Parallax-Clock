@@ -6,7 +6,7 @@ import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {DIGIT_FACES, type FaceName} from './lib/faceNames.js';
+import {DIGITLESS_FACES, STACKABLE_FACES, type FaceName} from './lib/faceNames.js';
 import {cacheDir} from './lib/paths.js';
 
 export default class ParallaxClockPreferences extends ExtensionPreferences {
@@ -31,10 +31,10 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     time.add(stack);
     page.add(time);
 
-    // Only faces with digits have a time format and stacking.
     const syncDigitRows = () => {
-        format.sensitive = stack.sensitive =
-            DIGIT_FACES.includes(settings.get_string('clock-face') as FaceName);
+        const face = settings.get_string('clock-face') as FaceName;
+        format.sensitive = !DIGITLESS_FACES.includes(face);
+        stack.sensitive = STACKABLE_FACES.includes(face);
     };
     syncDigitRows();
     const faceId = settings.connect('changed::clock-face', syncDigitRows);
@@ -47,7 +47,9 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     look.add(fontRow(settings));
     look.add(switchRow(settings, 'auto-color', 'Color from wallpaper',
         'A readable tint of the wallpaper, picked for where the clock sits'));
-    look.add(colorRow(settings));
+    look.add(colorRow(settings, 'clock-color', 'Color', 'Used when the color does not come from the wallpaper'));
+    look.add(colorRow(settings, 'accent-color', 'Second color',
+        'Used by two-color faces when the colors do not come from the wallpaper'));
     look.add(percentRow(settings, 'clock-scale', 'Size', 30, 300));
     look.add(percentRow(settings, 'clock-opacity', 'Opacity', 10, 100));
     page.add(look);
@@ -101,6 +103,7 @@ const CLOCK_FACES: [string, string][] = [
     ['words', 'Words'],
     ['analog', 'Analog'],
     ['bold', 'Bold fade'],
+    ['twotone', 'Two-tone stack'],
 ];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].
@@ -189,29 +192,25 @@ function fontRow(settings: Gio.Settings): Adw.ActionRow {
     return row;
 }
 
-function colorRow(settings: Gio.Settings): Adw.ActionRow {
+function colorRow(settings: Gio.Settings, key: string, title: string, subtitle: string): Adw.ActionRow {
     const button = new Gtk.ColorDialogButton({
-        dialog: new Gtk.ColorDialog({title: 'Clock color', with_alpha: false}),
+        dialog: new Gtk.ColorDialog({title, with_alpha: false}),
         valign: Gtk.Align.CENTER,
     });
     const sync = () => {
         const rgba = new Gdk.RGBA();
-        if (rgba.parse(settings.get_string('clock-color')))
+        if (rgba.parse(settings.get_string(key)))
             button.rgba = rgba;
     };
     sync();
-    const id = settings.connect('changed::clock-color', sync);
+    const id = settings.connect(`changed::${key}`, sync);
     button.connect('notify::rgba', () => {
         const {red, green, blue} = button.rgba;
         const hex = `#${[red, green, blue].map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('')}`;
-        if (hex !== settings.get_string('clock-color'))
-            settings.set_string('clock-color', hex);
+        if (hex !== settings.get_string(key))
+            settings.set_string(key, hex);
     });
-    const row = new Adw.ActionRow({
-        title: 'Color',
-        subtitle: 'Used when the color does not come from the wallpaper',
-        activatable_widget: button,
-    });
+    const row = new Adw.ActionRow({title, subtitle, activatable_widget: button});
     row.add_suffix(button);
     row.connect('destroy', () => settings.disconnect(id));
     settings.bind('auto-color', row, 'sensitive', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);

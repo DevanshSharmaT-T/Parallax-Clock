@@ -30,6 +30,7 @@ export class ClockLayer {
     private _monitorHeight = 1080;
     private _scale: number;
     private _color = '#ffffff';
+    private _accent = '#ff9a3c';
 
     constructor(private readonly _settings: Gio.Settings, container: Clutter.Actor) {
         this.actor = new St.Widget({
@@ -84,9 +85,11 @@ export class ClockLayer {
         }
     }
 
-    setColor(color: string) {
-        if (color !== this._color) {
+    /** The clock color, and the second color of two-color faces. */
+    setColors(color: string, accent: string) {
+        if (color !== this._color || accent !== this._accent) {
             this._color = color;
+            this._accent = accent;
             this._render();
         }
     }
@@ -181,6 +184,7 @@ export class ClockLayer {
             font,
             unit: this._monitorHeight * this._scale,
             color: this._color,
+            accent: this._accent,
             stacked: this._settings.get_boolean('stack-digits'),
             align: lineAlign(this._settings.get_string('text-align')),
             showDate,

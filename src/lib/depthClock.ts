@@ -7,7 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {isNotFound} from './async.js';
 import {ClockLayer} from './clock.js';
-import {pickClockColor} from './color.js';
+import {pickAccentColor, pickClockColor} from './color.js';
 import {EditSession, type MonitorInfo} from './editMode.js';
 import {ForegroundLayer} from './foreground.js';
 import {ALIGNABLE_OPTIONS, gridMean, screenToImage, wallpaperRect, type Rect} from './geometry.js';
@@ -133,6 +133,7 @@ export class DepthClock {
             break;
         case 'legibility-guard':
         case 'clock-color':
+        case 'accent-color':
             this._queueAppearance();
             break;
         case 'model':
@@ -232,18 +233,21 @@ export class DepthClock {
         const segmentation = this._segmentation;
         const placement = this._placement;
         let color = this._settings.get_string('clock-color');
+        let accent = this._settings.get_string('accent-color');
         let depth = this._settings.get_boolean('enable-depth') && placement !== null;
 
         if (segmentation && placement) {
             const region = screenToImage(this._clock.bounds, placement, segmentation.source);
             const luminance = gridMean(segmentation.luminance, segmentation.source, region);
-            if (this._settings.get_boolean('auto-color') && luminance !== null)
+            if (this._settings.get_boolean('auto-color') && luminance !== null) {
                 color = pickClockColor(luminance, segmentation.accent);
+                accent = pickAccentColor(color, segmentation.accent);
+            }
             const covered = gridMean(segmentation.foreground, segmentation.source, region) ?? 0;
             if (this._settings.get_boolean('legibility-guard') && covered > GUARD_COVERAGE)
                 depth = false;
         }
-        this._clock.setColor(color);
+        this._clock.setColors(color, accent);
         this._foreground.setWanted(depth);
     }
 
