@@ -111,13 +111,4 @@ else
     echo "  3. Optional, to place the clock and pick its look: gnome-extensions prefs $uuid"
 fi
 
-other=depth-clock@suraj-yadav0.github.io
-if enabled "$other"; then
-    cat <<EOF
-
-Depth Clock ($other) is enabled too, so two clocks will show.
-To keep only Parallax Clock: gnome-extensions disable $other
-EOF
-fi
-
 $backend_ready || exit 1

@@ -64,9 +64,6 @@ After it finishes:
    gnome-extensions enable parallax-clock@devanshsharmat-t.github.io
    ```
 
-If Depth Clock is enabled, the script says so. Disable it, or two clocks will
-show.
-
 ### From the zip
 
 ```sh
