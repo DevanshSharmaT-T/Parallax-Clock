@@ -6,7 +6,7 @@ import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {DIGITLESS_FACES, STACKABLE_FACES, type FaceName} from './lib/faceNames.js';
+import {DIGITLESS_FACES, FADING_FACES, STACKABLE_FACES, type FaceName} from './lib/faceNames.js';
 import {cacheDir} from './lib/paths.js';
 
 export default class ParallaxClockPreferences extends ExtensionPreferences {
@@ -49,6 +49,14 @@ function stylePage(settings: Gio.Settings): Adw.PreferencesPage {
     size.add(percentRow(settings, 'clock-scale', 'Size', 30, 300));
     size.add(percentRow(settings, 'clock-opacity', 'Opacity', 10, 100));
     page.add(size);
+
+    const tuning = new Adw.PreferencesGroup({title: 'Fine tuning', description: 'For the time, the biggest part of the clock'});
+    tuning.add(percentRow(settings, 'letter-spacing', 'Letter spacing', -10, 50, 'Percent of the font size'));
+    const fade = percentRow(settings, 'fade', 'Fade', 0, 100, 'Bold fade and poster faces');
+    followFace(settings, fade, name => FADING_FACES.includes(name));
+    tuning.add(fade);
+    tuning.add(percentRow(settings, 'time-opacity', 'Time opacity', 10, 100));
+    page.add(tuning);
 
     return page;
 }
@@ -213,9 +221,12 @@ function comboRow(settings: Gio.Settings, key: string, title: string, choices: [
 }
 
 /** Shows a double setting as a whole percentage. */
-function percentRow(settings: Gio.Settings, key: string, title: string, min: number, max: number): Adw.SpinRow {
+function percentRow(
+    settings: Gio.Settings, key: string, title: string, min: number, max: number, subtitle = '',
+): Adw.SpinRow {
     const row = Adw.SpinRow.new_with_range(min, max, 1);
     row.title = title;
+    row.subtitle = subtitle;
     const percent = () => Math.round(settings.get_double(key) * 100);
     row.value = percent();
     const id = settings.connect(`changed::${key}`, () => {

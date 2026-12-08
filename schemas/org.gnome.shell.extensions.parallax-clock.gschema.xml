@@ -82,6 +82,21 @@
       <default>1.0</default>
       <summary>Clock opacity</summary>
     </key>
+    <key name="letter-spacing" type="d">
+      <range min="-0.1" max="0.5"/>
+      <default>0.0</default>
+      <summary>Extra space between the letters of the time, in em</summary>
+    </key>
+    <key name="fade" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.65</default>
+      <summary>How much faces that fade the time fade it towards its bottom</summary>
+    </key>
+    <key name="time-opacity" type="d">
+      <range min="0.1" max="1.0"/>
+      <default>1.0</default>
+      <summary>Opacity of the time, on top of the clock opacity</summary>
+    </key>
     <key name="clock-x" type="d">
       <range min="0.0" max="1.0"/>
       <default>0.5</default>

@@ -6,7 +6,7 @@ import {displayHour, formatDate, meridiem, pad, timeText} from './timeFormat.js'
 import {partOfDay} from './words.js';
 
 // Sizes as a fraction of FaceStyle.unit.
-const BOLD = {time: 0.2, date: 0.028, gap: 0.022, fade: 0.35};
+const BOLD = {time: 0.2, date: 0.028, gap: 0.022};
 const TWO_TONE = {digits: 0.19, gap: 0.025};
 // monthAt: where the month's glyphs start, as a fraction down the day number's.
 // weekdayAt: where the weekday's middle sits, as a fraction down the time's glyphs.
@@ -18,7 +18,7 @@ const TECH = {weekday: 0.085, text: 0.016, rule: 0.07, gap: 0.014, spacing: 0.45
 const TECH_FONT = Pango.FontDescription.from_string('Orbitron');
 const SPLIT = {time: 0.2, text: 0.03, gap: 0.025, lineGap: 0.012};
 const INFO = {time: 0.2, text: 0.024, gap: 0.02};
-const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, fade: 0.12, monthAt: 0.58};
+const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, monthAt: 0.58};
 
 /** A small letter-spaced date above a heavy time that fades towards its bottom. */
 export class BoldFace implements ClockFace {
@@ -29,7 +29,7 @@ export class BoldFace implements ClockFace {
     render(time: FaceTime, style: FaceStyle) {
         const {unit} = style;
         const color = parseColor(style.color);
-        const items = [];
+        const items: ColumnItem[] = [];
         if (style.showDate) {
             const date = formatDate(time.now, style.dateFormat, '%a %-d %b').toUpperCase();
             items.push({
@@ -38,8 +38,9 @@ export class BoldFace implements ClockFace {
             });
         }
         items.push({
-            block: this._canvas.text(timeText(time), style.font, {size: unit * BOLD.time, weight: 900, spacing: -0.02}),
-            color, fade: BOLD.fade, gap: unit * BOLD.gap,
+            block: this._canvas.text(timeText(time), style.font,
+                {size: unit * BOLD.time, weight: 900, spacing: -0.02 + style.letterSpacing}),
+            color, alpha: style.timeOpacity, fade: 1 - style.fade, gap: unit * BOLD.gap,
         });
         this._canvas.show(column(items, style.align));
     }
@@ -54,16 +55,20 @@ export class TwoToneFace implements ClockFace {
     render(time: FaceTime, style: FaceStyle) {
         const {unit} = style;
         const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
-        const text = (digits: string) =>
-            this._canvas.text(digits, style.font, {size: unit * TWO_TONE.digits, weight: 900, spacing: -0.02});
+        const text = (digits: string) => this._canvas.text(digits, style.font,
+            {size: unit * TWO_TONE.digits, weight: 900, spacing: -0.02 + style.letterSpacing});
         const rows = [pad(displayHour(time)), pad(time.minute)];
         // Each row is placed whole, then painted one digit at a time in its color.
         const scene = column(rows.map((digits, index) => ({block: text(digits), color, gap: index ? unit * TWO_TONE.gap : 0})),
             style.align);
-        const texts = scene.texts.flatMap(({x, y}, index) => {
+        const alpha = style.timeOpacity;
+        const texts = scene.texts.flatMap(({block: row, x, y}, index) => {
             const [first, second] = [...rows[index]].map(text);
             const colors = index ? [accent, color] : [color, accent];
-            return [{block: first, x, y, color: colors[0]}, {block: second, x: x + first.width, y, color: colors[1]}];
+            return [
+                {block: first, x, y, color: colors[0], alpha},
+                {block: second, x: x + row.width - second.width, y, color: colors[1], alpha},
+            ];
         });
         this._canvas.show({...scene, texts});
     }
@@ -84,7 +89,7 @@ export class PosterFace implements ClockFace {
         const text = (value: string, size: number, weight: number, spacing = 0) =>
             this._canvas.text(value, style.smallFont, {size: unit * size, defaultWeight: weight, spacing});
         const day = this._canvas.text(`${time.now.get_day_of_month()}`, style.font,
-            {size: unit * POSTER.day, weight: 900, spacing: -0.03});
+            {size: unit * POSTER.day, weight: 900, spacing: -0.03 + style.letterSpacing});
         const month = text((time.now.format('%B') ?? '').toUpperCase(), POSTER.month, 800, 0.06);
         const clock = text(`${timeText(time)} ${meridiem(time)}`.trim(), POSTER.time, 700, 0.04);
         const weekday = text((time.now.format('%A') ?? '').toUpperCase(), POSTER.weekday, 600, 0.45);
@@ -96,7 +101,7 @@ export class PosterFace implements ClockFace {
         const bottom = Math.max(day.ink.height, clockTop + clock.ink.height, weekday.width);
         const at = (block: typeof day, top: number) => ({block, x: left - block.ink.x, y: top - block.ink.y});
         const texts: PlacedText[] = [
-            {...at(day, 0), color, fade: POSTER.fade},
+            {...at(day, 0), color, alpha: style.timeOpacity, fade: (1 - style.fade) / 3},
             {...at(month, monthTop), color: accent},
             {...at(clock, clockTop), color: accent, alpha: 0.9},
             {block: weekday, x: 0, y: bottom - weekday.width, color: accent, alpha: 0.8, rotate: true},
@@ -115,7 +120,8 @@ export class ScriptFace implements ClockFace {
     render(time: FaceTime, style: FaceStyle) {
         const {unit, align} = style;
         const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
-        const clock = this._canvas.text(timeText(time), style.font, {size: unit * SCRIPT.time, weight: 200});
+        const clock = this._canvas.text(timeText(time), style.font,
+            {size: unit * SCRIPT.time, weight: 200, spacing: style.letterSpacing});
         const weekday = this._canvas.text((time.now.format('%A') ?? '').toLowerCase(), SCRIPT_FONT,
             {size: unit * SCRIPT.weekday, weight: 700});
         const date = style.showDate
@@ -129,7 +135,7 @@ export class ScriptFace implements ClockFace {
         const weekdayTop = Math.max(0, clock.ink.height * SCRIPT.weekdayAt - weekday.ink.height / 2);
         let bottom = Math.max(clock.ink.height, weekdayTop + weekday.ink.height);
         const texts: PlacedText[] = [
-            {...at(clock, 0), color, alpha: SCRIPT.timeAlpha},
+            {...at(clock, 0), color, alpha: SCRIPT.timeAlpha * style.timeOpacity},
             {...at(weekday, weekdayTop), color: accent},
         ];
         if (date) {
@@ -165,8 +171,8 @@ export class TechFace implements ClockFace {
             small(partOfDay(time.hour)),
             {
                 block: this._canvas.text((time.now.format('%a') ?? '').toUpperCase(), TECH_FONT,
-                    {size: unit * TECH.weekday, weight: 900, spacing: 0.08}),
-                color, gap: gap * 1.6,
+                    {size: unit * TECH.weekday, weight: 900, spacing: 0.08 + style.letterSpacing}),
+                color, alpha: style.timeOpacity, gap: gap * 1.6,
             },
         ];
         if (style.showDate)
@@ -197,7 +203,7 @@ export class SplitFace implements ClockFace {
         const {unit} = style;
         const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
         const clock = this._canvas.text(timeText(time), style.font,
-            {size: unit * SPLIT.time, defaultWeight: 800, spacing: -0.01});
+            {size: unit * SPLIT.time, defaultWeight: 800, spacing: -0.01 + style.letterSpacing});
         const small = (text: string, weight: number) => this._canvas.text(text.toUpperCase(), style.smallFont,
             {size: unit * SPLIT.text, defaultWeight: weight, spacing: 0.14});
         const lines = [];
@@ -208,7 +214,7 @@ export class SplitFace implements ClockFace {
         if (meridiem(time))
             lines.push({block: small(meridiem(time), 500), color: accent, alpha: 0.6});
 
-        const texts: PlacedText[] = [{block: clock, x: -clock.ink.x, y: -clock.ink.y, color}];
+        const texts: PlacedText[] = [{block: clock, x: -clock.ink.x, y: -clock.ink.y, color, alpha: style.timeOpacity}];
         if (!lines.length) {
             this._canvas.show({width: clock.ink.width, height: clock.ink.height, texts});
             return;
@@ -239,8 +245,9 @@ export class InfoFace implements ClockFace {
     render(time: FaceTime, style: FaceStyle) {
         const {unit} = style;
         const items: ColumnItem[] = [{
-            block: this._canvas.text(timeText(time), style.font, {size: unit * INFO.time, defaultWeight: 800}),
-            color: parseColor(style.color),
+            block: this._canvas.text(timeText(time), style.font,
+                {size: unit * INFO.time, defaultWeight: 800, spacing: style.letterSpacing}),
+            color: parseColor(style.color), alpha: style.timeOpacity,
         }];
         const details = [meridiem(time)];
         if (style.showDate)

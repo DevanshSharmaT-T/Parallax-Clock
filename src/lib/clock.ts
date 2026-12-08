@@ -154,6 +154,9 @@ export class ClockLayer {
         case 'clock-font':
         case 'small-font':
         case 'date-format':
+        case 'letter-spacing':
+        case 'fade':
+        case 'time-opacity':
         case 'clock-opacity':
         case 'stack-digits':
         case 'time-format':
@@ -207,6 +210,9 @@ export class ClockLayer {
             align: lineAlign(this._settings.get_string('text-align')),
             showDate,
             dateFormat: this._settings.get_string('date-format'),
+            letterSpacing: this._settings.get_double('letter-spacing'),
+            fade: this._settings.get_double('fade'),
+            timeOpacity: this._settings.get_double('time-opacity'),
         };
         this._face.render(time, style);
 

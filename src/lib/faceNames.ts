@@ -7,3 +7,6 @@ export const STACKABLE_FACES: readonly FaceName[] = ['classic', 'mixed', 'outlin
 
 /** Faces without digits, which ignore the time format. */
 export const DIGITLESS_FACES: readonly FaceName[] = ['words', 'analog'];
+
+/** Faces that fade the time towards its bottom. */
+export const FADING_FACES: readonly FaceName[] = ['bold', 'poster'];

@@ -51,6 +51,12 @@ export interface FaceStyle {
     showDate: boolean;
     /** The date pattern chosen in the settings; empty for the face's own. */
     dateFormat: string;
+    /** Extra space between the letters of the time, in em. */
+    letterSpacing: number;
+    /** How much faces that fade the time fade it towards its bottom, 0 to 1. */
+    fade: number;
+    /** Opacity of the time, or of what stands for it, such as the analog hands. */
+    timeOpacity: number;
 }
 
 /** One way of drawing the time. The clock layer places the actor and the date. */
@@ -103,7 +109,8 @@ class DigitsFace implements ClockFace {
 
     render(time: FaceTime, style: FaceStyle) {
         const size = Math.round(style.unit * (style.stacked ? STACKED_TIME_SIZE : TIME_SIZE));
-        this.actor.style = `${cssFont(style.font)} font-size: ${size}px; color: ${style.color};`;
+        this.actor.style = labelStyle(style, size);
+        this.actor.opacity = Math.round(style.timeOpacity * 255);
         this.actor.clutter_text.line_alignment = style.align;
         this.actor.clutter_text.set_markup(digitsMarkup(time, style.stacked, this._mixed));
     }
@@ -120,7 +127,8 @@ class WordsFace implements ClockFace {
 
     render(time: FaceTime, style: FaceStyle) {
         const size = Math.round(style.unit * WORDS_SIZE);
-        this.actor.style = `${cssFont(style.font)} font-size: ${size}px; color: ${style.color};`;
+        this.actor.style = labelStyle(style, size);
+        this.actor.opacity = Math.round(style.timeOpacity * 255);
         this.actor.clutter_text.line_alignment = style.align;
         const text = timeInWords(time.hour, time.minute).join('\n').toUpperCase();
         this.actor.clutter_text.set_markup(`<span line_height="${WORDS_LINE_HEIGHT}">${text}</span>`);
@@ -136,6 +144,7 @@ class OutlineFace implements ClockFace {
     private _align = Pango.Alignment.CENTER;
     private _color: [number, number, number] = [1, 1, 1];
     private _stroke = 1;
+    private _spacing = 0;
 
     constructor() {
         this.actor.connect('repaint', () => this._paint());
@@ -151,6 +160,8 @@ class OutlineFace implements ClockFace {
         this._align = style.align;
         this._color = parseColor(style.color);
         this._stroke = Math.max(1, size * OUTLINE_WIDTH);
+        this._spacing = Math.round(size * style.letterSpacing * Pango.SCALE);
+        this.actor.opacity = Math.round(style.timeOpacity * 255);
 
         // The stroke is centered on the glyph edges, so half of it spills out.
         const [width, height] = this._configure(this.actor.create_pango_layout(null)).get_pixel_size();
@@ -162,6 +173,11 @@ class OutlineFace implements ClockFace {
         layout.set_font_description(this._font);
         layout.set_alignment(this._align);
         layout.set_markup(this._markup, -1);
+        if (this._spacing) {
+            const attrs = layout.get_attributes() ?? new Pango.AttrList();
+            attrs.insert(Pango.attr_letter_spacing_new(this._spacing));
+            layout.set_attributes(attrs);
+        }
         return layout;
     }
 
@@ -195,6 +211,7 @@ class AnalogFace implements ClockFace {
         this._hour = time.hour;
         this._minute = time.minute;
         this._color = parseColor(style.color);
+        this.actor.opacity = Math.round(style.timeOpacity * 255);
         const size = Math.round(style.unit * ANALOG_SIZE);
         this.actor.set_size(size, size);
         this.actor.queue_repaint();
@@ -240,6 +257,12 @@ function digitsMarkup(time: FaceTime, stacked: boolean, mixed: boolean): string 
     return stacked
         ? `<span line_height="${STACKED_LINE_HEIGHT}">${hours}${pad(time.minute)}</span>`
         : `${hours}${pad(time.minute)}`;
+}
+
+/** CSS for a face drawn as an St label, `size` pixels high. */
+function labelStyle(style: FaceStyle, size: number): string {
+    return `${cssFont(style.font)} font-size: ${size}px; color: ${style.color}; ` +
+        `letter-spacing: ${Math.round(size * style.letterSpacing)}px;`;
 }
 
 /** CSS for a font description; `maxWeight` caps the weight, e.g. for small text. */
