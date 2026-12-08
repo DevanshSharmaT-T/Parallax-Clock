@@ -29,6 +29,8 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     page.add(time);
 
     const look = new Adw.PreferencesGroup({title: 'Appearance'});
+    look.add(comboRow(settings, 'text-align', 'Alignment',
+        [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
     look.add(fontRow(settings));
     look.add(switchRow(settings, 'auto-color', 'Color from wallpaper',
         'A readable tint of the wallpaper, picked for where the clock sits'));

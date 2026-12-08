@@ -37,9 +37,8 @@ export class ClockLayer {
             style_class: 'parallax-clock',
             layout_manager: new Clutter.BoxLayout({orientation: Clutter.Orientation.VERTICAL}),
         });
-        this._date = new St.Label({style_class: 'parallax-clock-date', x_align: Clutter.ActorAlign.CENTER});
-        this._time = new St.Label({style_class: 'parallax-clock-time', x_align: Clutter.ActorAlign.CENTER});
-        this._time.clutter_text.line_alignment = Pango.Alignment.CENTER;
+        this._date = new St.Label({style_class: 'parallax-clock-date'});
+        this._time = new St.Label({style_class: 'parallax-clock-time'});
         for (const label of [this._date, this._time]) {
             label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
             this.actor.add_child(label);
@@ -60,6 +59,7 @@ export class ClockLayer {
         );
 
         this._applyAlignment();
+        this._applyTextAlign();
         this._applyDatePosition();
         this._applyStyle();
         this._updateText();
@@ -143,6 +143,9 @@ export class ClockLayer {
         case 'time-format':
             this._updateText();
             break;
+        case 'text-align':
+            this._applyTextAlign();
+            break;
         case 'date-position':
             this._applyDatePosition();
             this._updateText();
@@ -152,6 +155,19 @@ export class ClockLayer {
 
     private _applyAlignment() {
         this.setAlignment(this._settings.get_double('clock-x'), this._settings.get_double('clock-y'));
+    }
+
+    private _applyTextAlign() {
+        const aligns: Record<string, [Clutter.ActorAlign, Pango.Alignment]> = {
+            left: [Clutter.ActorAlign.START, Pango.Alignment.LEFT],
+            right: [Clutter.ActorAlign.END, Pango.Alignment.RIGHT],
+        };
+        const [actorAlign, lineAlign] = aligns[this._settings.get_string('text-align')] ??
+            [Clutter.ActorAlign.CENTER, Pango.Alignment.CENTER];
+        for (const label of [this._date, this._time]) {
+            label.x_align = actorAlign;
+            label.clutter_text.line_alignment = lineAlign;
+        }
     }
 
     private _applyDatePosition() {
