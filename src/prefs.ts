@@ -99,6 +99,7 @@ const CLOCK_FACES: [string, string][] = [
     ['mixed', 'Mixed weight'],
     ['outline', 'Outline'],
     ['words', 'Words'],
+    ['analog', 'Analog'],
 ];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].

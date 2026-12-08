@@ -19,6 +19,11 @@ const THIN_WEIGHT = 200;
 const OUTLINE_WIDTH = 0.025;
 const WORDS_SIZE = 0.11;
 const WORDS_LINE_HEIGHT = 0.9;
+// Analog dial diameter, and its parts as a fraction of the radius.
+const ANALOG_SIZE = 0.32;
+const HOUR_HAND = {length: 0.5, width: 0.07};
+const MINUTE_HAND = {length: 0.78, width: 0.045};
+const HUB_RADIUS = 0.07;
 
 
 export interface FaceTime {
@@ -52,6 +57,8 @@ export function createFace(name: FaceName): ClockFace {
         return new OutlineFace();
     case 'words':
         return new WordsFace();
+    case 'analog':
+        return new AnalogFace();
     default:
         return new DigitsFace(false);
     }
@@ -93,10 +100,14 @@ class WordsFace implements ClockFace {
 /** The parts of a GJS cairo context the faces use; its types declare none. */
 interface CairoContext {
     moveTo(x: number, y: number): void;
+    lineTo(x: number, y: number): void;
+    arc(x: number, y: number, radius: number, angle1: number, angle2: number): void;
     setSourceRGBA(red: number, green: number, blue: number, alpha: number): void;
     setLineWidth(width: number): void;
     setLineJoin(join: number): void;
+    setLineCap(cap: number): void;
     stroke(): void;
+    fill(): void;
     $dispose(): void;
 }
 
@@ -148,6 +159,56 @@ class OutlineFace implements ClockFace {
         context.setLineJoin(Cairo.LineJoin.ROUND);
         context.stroke();
         context.$dispose();
+    }
+}
+
+/** A dial with twelve hour marks and two hands. */
+class AnalogFace implements ClockFace {
+    readonly actor = new St.DrawingArea({style_class: 'parallax-clock-time'});
+    private _hour = 0;
+    private _minute = 0;
+    private _color: [number, number, number] = [1, 1, 1];
+
+    constructor() {
+        this.actor.connect('repaint', () => this._paint());
+    }
+
+    render(time: FaceTime, style: FaceStyle) {
+        this._hour = time.hour;
+        this._minute = time.minute;
+        this._color = parseColor(style.color);
+        const size = Math.round(style.unit * ANALOG_SIZE);
+        this.actor.set_size(size, size);
+        this.actor.queue_repaint();
+    }
+
+    private _paint() {
+        const cr = this.actor.get_context() as unknown as CairoContext;
+        const [width] = this.actor.get_surface_size();
+        const center = width / 2;
+        // The widest mark is half outside its circle; keep it inside the actor.
+        const radius = center / 1.03;
+        // Angle 0 points at 12 and grows clockwise.
+        const line = (angle: number, from: number, to: number, lineWidth: number) => {
+            const [x, y] = [Math.sin(angle), -Math.cos(angle)];
+            cr.moveTo(center + x * from * radius, center + y * from * radius);
+            cr.lineTo(center + x * to * radius, center + y * to * radius);
+            cr.setLineWidth(lineWidth * radius);
+            cr.stroke();
+        };
+
+        cr.setSourceRGBA(...this._color, 1);
+        cr.setLineCap(Cairo.LineCap.ROUND);
+        for (let mark = 0; mark < 12; mark++) {
+            const quarter = mark % 3 === 0;
+            line(mark * Math.PI / 6, quarter ? 0.8 : 0.88, 0.97, quarter ? 0.05 : 0.025);
+        }
+        const minuteAngle = this._minute * Math.PI / 30;
+        line((this._hour % 12) * Math.PI / 6 + minuteAngle / 12, 0, HOUR_HAND.length, HOUR_HAND.width);
+        line(minuteAngle, 0, MINUTE_HAND.length, MINUTE_HAND.width);
+        cr.arc(center, center, HUB_RADIUS * radius, 0, 2 * Math.PI);
+        cr.fill();
+        cr.$dispose();
     }
 }
 
