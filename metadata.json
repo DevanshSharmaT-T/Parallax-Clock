@@ -1,0 +1,9 @@
+{
+  "uuid": "parallax-clock@devanshsharmat-t.github.io",
+  "name": "Parallax Clock",
+  "description": "A large clock that sits behind the subject of your wallpaper, like the iOS depth effect. The subject is detected on your computer by a local AI model; nothing is uploaded.",
+  "version-name": "0.1.0",
+  "shell-version": ["46"],
+  "url": "https://github.com/DevanshSharmaT-T/Parallax-Clock",
+  "settings-schema": "org.gnome.shell.extensions.parallax-clock"
+}

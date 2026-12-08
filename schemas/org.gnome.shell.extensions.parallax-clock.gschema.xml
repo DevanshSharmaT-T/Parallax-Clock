@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.parallax-clock.TimeFormat">
+    <value nick="system" value="0"/>
+    <value nick="12h" value="1"/>
+    <value nick="24h" value="2"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.parallax-clock"
+          path="/org/gnome/shell/extensions/parallax-clock/">
+    <key name="time-format" enum="org.gnome.shell.extensions.parallax-clock.TimeFormat">
+      <default>'system'</default>
+      <summary>Time format</summary>
+      <description>"system" follows the clock format chosen in GNOME Settings.</description>
+    </key>
+    <key name="show-date" type="b">
+      <default>true</default>
+      <summary>Show the date above the time</summary>
+    </key>
+    <key name="stack-digits" type="b">
+      <default>false</default>
+      <summary>Stack the hours above the minutes</summary>
+    </key>
+    <key name="clock-font" type="s">
+      <default>'Antonio Bold'</default>
+      <summary>Clock font, as a Pango font description without a size</summary>
+    </key>
+    <key name="clock-scale" type="d">
+      <range min="0.3" max="3.0"/>
+      <default>1.0</default>
+      <summary>Clock size multiplier</summary>
+    </key>
+    <key name="clock-opacity" type="d">
+      <range min="0.1" max="1.0"/>
+      <default>1.0</default>
+      <summary>Clock opacity</summary>
+    </key>
+    <key name="clock-x" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.5</default>
+      <summary>Horizontal clock alignment</summary>
+      <description>0 puts the clock against the left edge of the primary monitor, 1 against the right edge.</description>
+    </key>
+    <key name="clock-y" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.2</default>
+      <summary>Vertical clock alignment</summary>
+      <description>0 puts the clock against the top edge of the primary monitor, 1 against the bottom edge.</description>
+    </key>
+    <key name="auto-color" type="b">
+      <default>true</default>
+      <summary>Pick the clock color from the wallpaper</summary>
+    </key>
+    <key name="clock-color" type="s">
+      <default>'#ffffff'</default>
+      <summary>Clock color used when automatic color is off</summary>
+    </key>
+    <key name="enable-depth" type="b">
+      <default>true</default>
+      <summary>Draw the wallpaper's subject in front of the clock</summary>
+    </key>
+    <key name="legibility-guard" type="b">
+      <default>true</default>
+      <summary>Show the whole clock when the subject would hide most of it</summary>
+    </key>
+    <key name="model" type="s">
+      <default>'rmbg-1.4'</default>
+      <summary>Segmentation model, by name in worker/models.json</summary>
+    </key>
+    <key name="backend-revision" type="i">
+      <default>0</default>
+      <summary>Internal: bumped by the preferences window after installing the AI backend</summary>
+    </key>
+    <key name="edit-mode" type="b">
+      <default>false</default>
+      <summary>Internal: set by the preferences window to start on-desktop positioning</summary>
+    </key>
+  </schema>
+</schemalist>
