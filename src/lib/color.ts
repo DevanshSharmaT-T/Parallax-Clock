@@ -68,7 +68,7 @@ export function pickAccentColor(clockColor: string, accent: Accent | null): stri
     const light = relativeLuminance(hexToRgb(clockColor)) > 0.4;
     // A grey wallpaper has no hue worth saturating.
     const saturation = accent && accent.s > 0.08 ? Math.max(0.55, accent.s) : 0;
-    return toHex(hslToRgb(accent?.h ?? 0, saturation, light ? 0.72 : 0.32));
+    return toHex(hslToRgb(accent?.h ?? 0, saturation, light ? 0.8 : 0.3));
 }
 
 export function hexToRgb(hex: string): Rgb {
