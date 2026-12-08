@@ -52,14 +52,20 @@ export class TwoToneFace implements ClockFace {
     readonly drawsDate = false;
 
     render(time: FaceTime, style: FaceStyle) {
-        const {unit, color, accent} = style;
-        const row = (digits: string, first: string, second: string) => this._canvas.text(
-            `<span foreground="${first}">${digits[0]}</span><span foreground="${second}">${digits[1]}</span>`,
-            style.font, {size: unit * TWO_TONE.digits, weight: 900, spacing: -0.02, markup: true});
-        this._canvas.show(column([
-            {block: row(pad(displayHour(time)), color, accent), color: parseColor(color)},
-            {block: row(pad(time.minute), accent, color), color: parseColor(color), gap: unit * TWO_TONE.gap},
-        ], style.align));
+        const {unit} = style;
+        const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
+        const text = (digits: string) =>
+            this._canvas.text(digits, style.font, {size: unit * TWO_TONE.digits, weight: 900, spacing: -0.02});
+        const rows = [pad(displayHour(time)), pad(time.minute)];
+        // Each row is placed whole, then painted one digit at a time in its color.
+        const scene = column(rows.map((digits, index) => ({block: text(digits), color, gap: index ? unit * TWO_TONE.gap : 0})),
+            style.align);
+        const texts = scene.texts.flatMap(({x, y}, index) => {
+            const [first, second] = [...rows[index]].map(text);
+            const colors = index ? [accent, color] : [color, accent];
+            return [{block: first, x, y, color: colors[0]}, {block: second, x: x + first.width, y, color: colors[1]}];
+        });
+        this._canvas.show({...scene, texts});
     }
 }
 

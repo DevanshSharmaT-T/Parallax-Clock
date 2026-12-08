@@ -25,7 +25,7 @@ export interface TextOptions {
     defaultWeight?: number;
     /** Extra space between letters, in em. */
     spacing?: number;
-    /** Treat the text as Pango markup instead of plain text. */
+    /** Treat the text as Pango markup instead of plain text; its colors are ignored. */
     markup?: boolean;
     align?: Pango.Alignment;
 }
@@ -156,9 +156,13 @@ export class Canvas {
             } else {
                 cr.setSourceRGBA(...color, alpha);
             }
+            // Filled outlines rather than show_layout(): the text then gets
+            // grayscale antialiasing, where subpixel color fringes would show
+            // on a transparent surface. Markup colors are not drawn.
             cr.moveTo(0, 0);
             PangoCairo.update_layout(cr as unknown as never, block.layout);
-            PangoCairo.show_layout(cr as unknown as never, block.layout);
+            PangoCairo.layout_path(cr as unknown as never, block.layout);
+            cr.fill();
             cr.restore();
         }
         cr.$dispose();
