@@ -16,6 +16,7 @@ const SCRIPT_FONT = Pango.FontDescription.from_string('Dancing Script');
 // Spacing in em for the small spaced lines.
 const TECH = {weekday: 0.085, text: 0.016, rule: 0.07, gap: 0.014, spacing: 0.45};
 const TECH_FONT = Pango.FontDescription.from_string('Orbitron');
+const SPLIT = {time: 0.2, text: 0.03, gap: 0.025, lineGap: 0.012};
 const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, fade: 0.12, monthAt: 0.58};
 
 /** A small letter-spaced date above a heavy time that fades towards its bottom. */
@@ -174,6 +175,49 @@ export class TechFace implements ClockFace {
             height: bottom + rule,
             texts: scene.texts,
             lines: [{...line, y1: 0, y2: rule}, {...line, y1: bottom, y2: bottom + rule}],
+        });
+    }
+}
+
+/** A big time with the weekday, date and AM or PM stacked beside it, past a thin rule. */
+export class SplitFace implements ClockFace {
+    private readonly _canvas = new Canvas();
+    readonly actor = this._canvas.actor;
+    readonly drawsDate = true;
+
+    render(time: FaceTime, style: FaceStyle) {
+        const {unit} = style;
+        const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
+        const clock = this._canvas.text(timeText(time), style.font,
+            {size: unit * SPLIT.time, defaultWeight: 800, spacing: -0.01});
+        const small = (text: string, weight: number) => this._canvas.text(text.toUpperCase(), style.smallFont,
+            {size: unit * SPLIT.text, defaultWeight: weight, spacing: 0.14});
+        const lines = [];
+        if (style.showDate) {
+            lines.push({block: small(time.now.format('%A') ?? '', 700), color});
+            lines.push({block: small(time.now.format('%-d %B') ?? '', 500), color: accent, alpha: 0.85});
+        }
+        if (meridiem(time))
+            lines.push({block: small(meridiem(time), 500), color: accent, alpha: 0.6});
+
+        const texts: PlacedText[] = [{block: clock, x: -clock.ink.x, y: -clock.ink.y, color}];
+        if (!lines.length) {
+            this._canvas.show({width: clock.ink.width, height: clock.ink.height, texts});
+            return;
+        }
+        const gap = unit * SPLIT.gap;
+        const rule = clock.ink.width + gap;
+        const side = column(lines.map((line, index) => ({...line, gap: index ? unit * SPLIT.lineGap : 0})),
+            Pango.Alignment.LEFT, rule + gap);
+        // The side column is centered on the digits.
+        const shift = (clock.ink.height - side.height) / 2;
+        texts.push(...side.texts.map(text => ({...text, y: text.y + shift})));
+        this._canvas.show({
+            width: rule + gap + side.width,
+            height: clock.ink.height,
+            texts,
+            lines: [{x1: rule, y1: 0, x2: rule, y2: clock.ink.height,
+                width: Math.max(1, unit * 0.002), color: accent, alpha: 0.5}],
         });
     }
 }

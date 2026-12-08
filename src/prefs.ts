@@ -109,6 +109,7 @@ const CLOCK_FACES: [string, string][] = [
     ['poster', 'Poster'],
     ['script', 'Script'],
     ['tech', 'Tech'],
+    ['split', 'Split'],
 ];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].
