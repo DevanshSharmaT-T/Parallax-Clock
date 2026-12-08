@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.parallax-clock.TimeFormat">
+    <value nick="system" value="0"/>
+    <value nick="12h" value="1"/>
+    <value nick="24h" value="2"/>
+  </enum>
+  <enum id="org.gnome.shell.extensions.parallax-clock.ClockFace">
+    <value nick="classic" value="0"/>
+    <value nick="mixed" value="1"/>
+    <value nick="outline" value="2"/>
+    <value nick="words" value="3"/>
+    <value nick="analog" value="4"/>
+    <value nick="bold" value="5"/>
+    <value nick="twotone" value="6"/>
+    <value nick="poster" value="7"/>
+    <value nick="script" value="8"/>
+    <value nick="tech" value="9"/>
+    <value nick="split" value="10"/>
+    <value nick="info" value="11"/>
+  </enum>
+  <enum id="org.gnome.shell.extensions.parallax-clock.DatePosition">
+    <value nick="above" value="0"/>
+    <value nick="below" value="1"/>
+    <value nick="hidden" value="2"/>
+  </enum>
+  <enum id="org.gnome.shell.extensions.parallax-clock.TextAlign">
+    <value nick="left" value="0"/>
+    <value nick="center" value="1"/>
+    <value nick="right" value="2"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.parallax-clock"
+          path="/org/gnome/shell/extensions/parallax-clock/">
+    <key name="clock-face" enum="org.gnome.shell.extensions.parallax-clock.ClockFace">
+      <default>'classic'</default>
+      <summary>How the time is drawn</summary>
+      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date; "twotone" stacks the digits in two crossed colors; "poster" is a giant day number with the month, time and weekday; "script" writes the weekday across a thin time; "tech" is a greeting and a big weekday between thin rules; "split" puts the date beside the time; "info" puts it on one line under the time.</description>
+    </key>
+    <key name="time-format" enum="org.gnome.shell.extensions.parallax-clock.TimeFormat">
+      <default>'system'</default>
+      <summary>Time format</summary>
+      <description>"system" follows the clock format chosen in GNOME Settings.</description>
+    </key>
+    <key name="date-position" enum="org.gnome.shell.extensions.parallax-clock.DatePosition">
+      <default>'above'</default>
+      <summary>Where the date shows: above the time, below it, or not at all</summary>
+    </key>
+    <key name="text-align" enum="org.gnome.shell.extensions.parallax-clock.TextAlign">
+      <default>'center'</default>
+      <summary>How the time and date line up with each other</summary>
+    </key>
+    <key name="date-format" type="s">
+      <default>''</default>
+      <summary>Date pattern, in GLib's g_date_time_format() codes</summary>
+      <description>Empty lets each face use its own pattern. Faces that split the date into parts, such as poster, ignore it.</description>
+    </key>
+    <key name="show-greeting" type="b">
+      <default>false</default>
+      <summary>Show a greeting such as GOOD EVENING above the clock</summary>
+    </key>
+    <key name="stack-digits" type="b">
+      <default>false</default>
+      <summary>Stack the hours above the minutes</summary>
+    </key>
+    <key name="clock-font" type="s">
+      <default>'Antonio Bold'</default>
+      <summary>Clock font, as a Pango font description without a size</summary>
+    </key>
+    <key name="small-font" type="s">
+      <default>''</default>
+      <summary>Font of small lines such as the date, as a Pango font description without a size</summary>
+      <description>Empty uses the clock font.</description>
+    </key>
+    <key name="clock-scale" type="d">
+      <range min="0.3" max="3.0"/>
+      <default>1.0</default>
+      <summary>Clock size multiplier</summary>
+    </key>
+    <key name="clock-opacity" type="d">
+      <range min="0.1" max="1.0"/>
+      <default>1.0</default>
+      <summary>Clock opacity</summary>
+    </key>
+    <key name="letter-spacing" type="d">
+      <range min="-0.1" max="0.5"/>
+      <default>0.0</default>
+      <summary>Extra space between the letters of the time, in em</summary>
+    </key>
+    <key name="fade" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.65</default>
+      <summary>How much faces that fade the time fade it towards its bottom</summary>
+    </key>
+    <key name="time-opacity" type="d">
+      <range min="0.1" max="1.0"/>
+      <default>1.0</default>
+      <summary>Opacity of the time, on top of the clock opacity</summary>
+    </key>
+    <key name="clock-x" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.5</default>
+      <summary>Horizontal clock alignment</summary>
+      <description>0 puts the clock against the left edge of the primary monitor, 1 against the right edge.</description>
+    </key>
+    <key name="clock-y" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.2</default>
+      <summary>Vertical clock alignment</summary>
+      <description>0 puts the clock against the top edge of the primary monitor, 1 against the bottom edge.</description>
+    </key>
+    <key name="auto-color" type="b">
+      <default>true</default>
+      <summary>Pick the clock color from the wallpaper</summary>
+    </key>
+    <key name="clock-color" type="s">
+      <default>'#ffffff'</default>
+      <summary>Clock color used when automatic color is off</summary>
+    </key>
+    <key name="accent-color" type="s">
+      <default>'#ff9a3c'</default>
+      <summary>Second color of two-color faces, used when automatic color is off</summary>
+    </key>
+    <key name="enable-depth" type="b">
+      <default>true</default>
+      <summary>Draw the wallpaper's subject in front of the clock</summary>
+    </key>
+    <key name="legibility-guard" type="b">
+      <default>true</default>
+      <summary>Show the whole clock when the subject would hide most of it</summary>
+    </key>
+    <key name="model" type="s">
+      <default>'rmbg-1.4'</default>
+      <summary>Segmentation model, by name in worker/models.json</summary>
+    </key>
+    <key name="backend-revision" type="i">
+      <default>0</default>
+      <summary>Internal: bumped by the preferences window after installing the AI backend</summary>
+    </key>
+    <key name="edit-mode" type="b">
+      <default>false</default>
+      <summary>Internal: set by the preferences window to start on-desktop positioning</summary>
+    </key>
+  </schema>
+</schemalist>
