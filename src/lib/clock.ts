@@ -9,9 +9,12 @@ import St from 'gi://St';
 import type {FaceName} from './faceNames.js';
 import {createFace, cssFont, type ClockFace} from './faces.js';
 import {clamp, type Rect} from './geometry.js';
+import {partOfDay} from './words.js';
 
 // Date font size as a fraction of the monitor height, before clock-scale.
 const DATE_SIZE = 0.026;
+// Letter spacing of the greeting, in em.
+const GREETING_SPACING = 0.3;
 
 const MIN_SCALE = 0.3;
 const MAX_SCALE = 3.0;
@@ -20,6 +23,7 @@ const MAX_SCALE = 3.0;
 export class ClockLayer {
     readonly actor: St.Widget;
     private readonly _date: St.Label;
+    private readonly _greeting: St.Label;
     private _face: ClockFace;
     private _faceName: FaceName;
     private readonly _xAlign: Clutter.AlignConstraint;
@@ -40,6 +44,9 @@ export class ClockLayer {
         this._date = new St.Label({style_class: 'parallax-clock-date'});
         this._date.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         this.actor.add_child(this._date);
+        this._greeting = new St.Label({style_class: 'parallax-clock-greeting'});
+        this._greeting.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        this.actor.add_child(this._greeting);
         this._faceName = _settings.get_string('clock-face') as FaceName;
         this._face = createFace(this._faceName);
         this.actor.add_child(this._face.actor);
@@ -139,6 +146,7 @@ export class ClockLayer {
             break;
         case 'text-align':
         case 'date-position':
+        case 'show-greeting':
             this._applyLayout();
             this._render();
             break;
@@ -166,15 +174,16 @@ export class ClockLayer {
         this.actor.add_child(this._face.actor);
     }
 
-    /** Lines the date and face up, and puts the date above or below the face. */
+    /** Lines the lines up, puts the date above or below the face and the greeting on top. */
     private _applyLayout() {
         const align = this._settings.get_string('text-align');
-        this._date.x_align = this._face.actor.x_align = actorAlign(align);
+        this._date.x_align = this._greeting.x_align = this._face.actor.x_align = actorAlign(align);
         this._date.clutter_text.line_alignment = lineAlign(align);
         if (this._settings.get_string('date-position') === 'below')
             this.actor.set_child_above_sibling(this._date, this._face.actor);
         else
             this.actor.set_child_below_sibling(this._date, this._face.actor);
+        this.actor.set_child_at_index(this._greeting, 0);
     }
 
     private _render() {
@@ -201,6 +210,13 @@ export class ClockLayer {
             const dateSize = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
             this._date.style = `${cssFont(smallFont, 600)} font-size: ${dateSize}px; color: ${this._color};`;
             this._date.text = now.format('%A, %B %-d') ?? '';
+        }
+        this._greeting.visible = this._settings.get_boolean('show-greeting') && !this._face.drawsGreeting;
+        if (this._greeting.visible) {
+            const size = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
+            this._greeting.style = `${cssFont(smallFont, 600)} font-size: ${size}px; ` +
+                `letter-spacing: ${Math.round(size * GREETING_SPACING)}px; color: ${this._accent};`;
+            this._greeting.text = `GOOD ${partOfDay(now.get_hour()).toUpperCase()}`;
         }
         this.actor.opacity = Math.round(this._settings.get_double('clock-opacity') * 255);
     }

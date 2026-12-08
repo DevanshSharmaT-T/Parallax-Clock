@@ -27,6 +27,7 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     time.add(format);
     time.add(comboRow(settings, 'date-position', 'Date',
         [['above', 'Above the time'], ['below', 'Below the time'], ['hidden', 'Hidden']]));
+    time.add(switchRow(settings, 'show-greeting', 'Greeting', 'Good morning, afternoon, evening or night'));
     const stack = switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes');
     time.add(stack);
     page.add(time);

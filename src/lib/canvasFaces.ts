@@ -143,6 +143,7 @@ export class TechFace implements ClockFace {
     private readonly _canvas = new Canvas();
     readonly actor = this._canvas.actor;
     readonly drawsDate = true;
+    readonly drawsGreeting = true;
 
     render(time: FaceTime, style: FaceStyle) {
         const {unit} = style;

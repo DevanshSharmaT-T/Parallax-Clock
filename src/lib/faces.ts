@@ -56,6 +56,8 @@ export interface ClockFace {
     readonly actor: Clutter.Actor;
     /** The face lays out the date itself, so the clock layer shows none. */
     readonly drawsDate: boolean;
+    /** The face greets by itself, so the clock layer shows no greeting. */
+    readonly drawsGreeting?: boolean;
     render(time: FaceTime, style: FaceStyle): void;
 }
 

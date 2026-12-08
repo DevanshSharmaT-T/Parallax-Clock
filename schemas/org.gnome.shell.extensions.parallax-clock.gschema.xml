@@ -50,6 +50,10 @@
       <default>'center'</default>
       <summary>How the time and date line up with each other</summary>
     </key>
+    <key name="show-greeting" type="b">
+      <default>false</default>
+      <summary>Show a greeting such as GOOD EVENING above the clock</summary>
+    </key>
     <key name="stack-digits" type="b">
       <default>false</default>
       <summary>Stack the hours above the minutes</summary>
