@@ -5,6 +5,10 @@
     <value nick="12h" value="1"/>
     <value nick="24h" value="2"/>
   </enum>
+  <enum id="org.gnome.shell.extensions.parallax-clock.ClockFace">
+    <value nick="classic" value="0"/>
+    <value nick="mixed" value="1"/>
+  </enum>
   <enum id="org.gnome.shell.extensions.parallax-clock.DatePosition">
     <value nick="above" value="0"/>
     <value nick="below" value="1"/>
@@ -18,6 +22,11 @@
 
   <schema id="org.gnome.shell.extensions.parallax-clock"
           path="/org/gnome/shell/extensions/parallax-clock/">
+    <key name="clock-face" enum="org.gnome.shell.extensions.parallax-clock.ClockFace">
+      <default>'classic'</default>
+      <summary>How the time is drawn</summary>
+      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes.</description>
+    </key>
     <key name="time-format" enum="org.gnome.shell.extensions.parallax-clock.TimeFormat">
       <default>'system'</default>
       <summary>Time format</summary>

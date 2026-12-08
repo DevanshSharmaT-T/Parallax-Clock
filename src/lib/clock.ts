@@ -6,7 +6,7 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import {createFace, cssFont, type ClockFace} from './faces.js';
+import {createFace, cssFont, type ClockFace, type FaceName} from './faces.js';
 import {clamp, type Rect} from './geometry.js';
 
 // Date font size as a fraction of the monitor height, before clock-scale.
@@ -19,7 +19,8 @@ const MAX_SCALE = 3.0;
 export class ClockLayer {
     readonly actor: St.Widget;
     private readonly _date: St.Label;
-    private readonly _face: ClockFace;
+    private _face: ClockFace;
+    private _faceName: FaceName;
     private readonly _xAlign: Clutter.AlignConstraint;
     private readonly _yAlign: Clutter.AlignConstraint;
     private readonly _wallClock = new GnomeDesktop.WallClock();
@@ -37,7 +38,8 @@ export class ClockLayer {
         this._date = new St.Label({style_class: 'parallax-clock-date'});
         this._date.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         this.actor.add_child(this._date);
-        this._face = createFace('classic');
+        this._faceName = _settings.get_string('clock-face') as FaceName;
+        this._face = createFace(this._faceName);
         this.actor.add_child(this._face.actor);
 
         // Alignment factors keep the whole clock on screen: 0 is the left or
@@ -126,6 +128,11 @@ export class ClockLayer {
             this._scale = this._settings.get_double('clock-scale');
             this._render();
             break;
+        case 'clock-face':
+            this._replaceFace();
+            this._applyLayout();
+            this._render();
+            break;
         case 'text-align':
         case 'date-position':
             this._applyLayout();
@@ -142,6 +149,16 @@ export class ClockLayer {
 
     private _applyAlignment() {
         this.setAlignment(this._settings.get_double('clock-x'), this._settings.get_double('clock-y'));
+    }
+
+    private _replaceFace() {
+        const name = this._settings.get_string('clock-face') as FaceName;
+        if (name === this._faceName)
+            return;
+        this._face.actor.destroy();
+        this._faceName = name;
+        this._face = createFace(name);
+        this.actor.add_child(this._face.actor);
     }
 
     /** Lines the date and face up, and puts the date above or below the face. */

@@ -9,8 +9,10 @@ const TIME_SIZE = 0.2;
 const STACKED_TIME_SIZE = 0.17;
 // Pango line_height factor that pulls stacked hours and minutes together.
 const STACKED_LINE_HEIGHT = 0.8;
+// The mixed face's hours, against the font's own weight for the minutes.
+const THIN_WEIGHT = 200;
 
-export type FaceName = 'classic';
+export type FaceName = 'classic' | 'mixed';
 
 export interface FaceTime {
     /** 0 to 23, whatever the time format. */
@@ -35,15 +37,20 @@ export interface ClockFace {
     render(time: FaceTime, style: FaceStyle): void;
 }
 
-export function createFace(_name: FaceName): ClockFace {
-    return new DigitsFace();
+export function createFace(name: FaceName): ClockFace {
+    switch (name) {
+    case 'mixed':
+        return new DigitsFace(true);
+    default:
+        return new DigitsFace(false);
+    }
 }
 
-/** Hours and minutes as text, on one line or stacked. */
+/** Hours and minutes as text, on one line or stacked; `mixed` makes the hours thin. */
 class DigitsFace implements ClockFace {
     readonly actor = new St.Label({style_class: 'parallax-clock-time'});
 
-    constructor() {
+    constructor(private readonly _mixed: boolean) {
         this.actor.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
     }
 
@@ -52,9 +59,13 @@ class DigitsFace implements ClockFace {
         this.actor.style = `${cssFont(style.font)} font-size: ${size}px; color: ${style.color};`;
         this.actor.clutter_text.line_alignment = style.align;
         const hour = displayHour(time);
+        let hours = style.stacked || time.use24h ? pad(hour) : `${hour}`;
+        hours += style.stacked ? '\n' : ':';
+        if (this._mixed)
+            hours = `<span weight="${THIN_WEIGHT}">${hours}</span>`;
         this.actor.clutter_text.set_markup(style.stacked
-            ? `<span line_height="${STACKED_LINE_HEIGHT}">${pad(hour)}\n${pad(time.minute)}</span>`
-            : `${time.use24h ? pad(hour) : hour}:${pad(time.minute)}`);
+            ? `<span line_height="${STACKED_LINE_HEIGHT}">${hours}${pad(time.minute)}</span>`
+            : `${hours}${pad(time.minute)}`);
     }
 }
 

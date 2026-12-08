@@ -29,6 +29,7 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     page.add(time);
 
     const look = new Adw.PreferencesGroup({title: 'Appearance'});
+    look.add(comboRow(settings, 'clock-face', 'Face', CLOCK_FACES));
     look.add(comboRow(settings, 'text-align', 'Alignment',
         [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
     look.add(fontRow(settings));
@@ -80,6 +81,11 @@ function depthPage(window: Adw.PreferencesWindow, settings: Gio.Settings, instal
 
     return page;
 }
+
+const CLOCK_FACES: [string, string][] = [
+    ['classic', 'Classic'],
+    ['mixed', 'Mixed weight'],
+];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].
 const POSITION_PRESETS: [string, number, number, string][] = [
