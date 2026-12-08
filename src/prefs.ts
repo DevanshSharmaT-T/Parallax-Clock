@@ -85,6 +85,7 @@ function depthPage(window: Adw.PreferencesWindow, settings: Gio.Settings, instal
 const CLOCK_FACES: [string, string][] = [
     ['classic', 'Classic'],
     ['mixed', 'Mixed weight'],
+    ['outline', 'Outline'],
 ];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].
