@@ -1,6 +1,6 @@
 import Pango from 'gi://Pango';
 
-import {alignOffset, Canvas, column, parseColor, type Block, type PlacedText} from './canvas.js';
+import {alignOffset, Canvas, column, parseColor, type Block, type ColumnItem, type PlacedText} from './canvas.js';
 import type {ClockFace, FaceStyle, FaceTime} from './faces.js';
 import {displayHour, meridiem, pad, timeText} from './timeFormat.js';
 import {partOfDay} from './words.js';
@@ -17,6 +17,7 @@ const SCRIPT_FONT = Pango.FontDescription.from_string('Dancing Script');
 const TECH = {weekday: 0.085, text: 0.016, rule: 0.07, gap: 0.014, spacing: 0.45};
 const TECH_FONT = Pango.FontDescription.from_string('Orbitron');
 const SPLIT = {time: 0.2, text: 0.03, gap: 0.025, lineGap: 0.012};
+const INFO = {time: 0.2, text: 0.024, gap: 0.02};
 const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, fade: 0.12, monthAt: 0.58};
 
 /** A small letter-spaced date above a heavy time that fades towards its bottom. */
@@ -219,5 +220,32 @@ export class SplitFace implements ClockFace {
             lines: [{x1: rule, y1: 0, x2: rule, y2: clock.ink.height,
                 width: Math.max(1, unit * 0.002), color: accent, alpha: 0.5}],
         });
+    }
+}
+
+/** A big time over one line of details: AM | Thursday | 12 November 2026. */
+export class InfoFace implements ClockFace {
+    private readonly _canvas = new Canvas();
+    readonly actor = this._canvas.actor;
+    readonly drawsDate = true;
+
+    render(time: FaceTime, style: FaceStyle) {
+        const {unit} = style;
+        const items: ColumnItem[] = [{
+            block: this._canvas.text(timeText(time), style.font, {size: unit * INFO.time, defaultWeight: 800}),
+            color: parseColor(style.color),
+        }];
+        const details = [meridiem(time)];
+        if (style.showDate)
+            details.push(time.now.format('%A') ?? '', time.now.format('%-d %B %Y') ?? '');
+        const line = details.filter(detail => detail).join('  |  ');
+        if (line) {
+            items.push({
+                block: this._canvas.text(line, style.smallFont,
+                    {size: unit * INFO.text, defaultWeight: 600, spacing: 0.12}),
+                color: parseColor(style.accent), alpha: 0.9, gap: unit * INFO.gap,
+            });
+        }
+        this._canvas.show(column(items, style.align));
     }
 }
