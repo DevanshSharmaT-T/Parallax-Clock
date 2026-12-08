@@ -50,6 +50,11 @@
       <default>'center'</default>
       <summary>How the time and date line up with each other</summary>
     </key>
+    <key name="date-format" type="s">
+      <default>''</default>
+      <summary>Date pattern, in GLib's g_date_time_format() codes</summary>
+      <description>Empty lets each face use its own pattern. Faces that split the date into parts, such as poster, ignore it.</description>
+    </key>
     <key name="show-greeting" type="b">
       <default>false</default>
       <summary>Show a greeting such as GOOD EVENING above the clock</summary>

@@ -27,6 +27,8 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
     time.add(format);
     time.add(comboRow(settings, 'date-position', 'Date',
         [['above', 'Above the time'], ['below', 'Below the time'], ['hidden', 'Hidden']]));
+    for (const row of dateFormatRows(settings))
+        time.add(row);
     time.add(switchRow(settings, 'show-greeting', 'Greeting', 'Good morning, afternoon, evening or night'));
     const stack = switchRow(settings, 'stack-digits', 'Stack digits', 'Hours above minutes');
     time.add(stack);
@@ -113,6 +115,37 @@ const CLOCK_FACES: [string, string][] = [
     ['split', 'Split'],
     ['info', 'Info line'],
 ];
+
+// Patterns offered for the date; '' lets each face use its own.
+const DATE_FORMATS = ['', '%A, %B %-d', '%A, %-d %B', '%a %-d %b', '%-d %B %Y', '%d/%m/%Y', '%m/%d/%Y', '%Y-%m-%d'];
+
+/** A list of date patterns shown as today's date, and an entry for a pattern of your own. */
+function dateFormatRows(settings: Gio.Settings): [Adw.ComboRow, Adw.EntryRow] {
+    const now = GLib.DateTime.new_now_local();
+    const labels = DATE_FORMATS.map(format => format ? now.format(format) ?? format : 'Face default');
+    const combo = new Adw.ComboRow({title: 'Date format', model: Gtk.StringList.new([...labels, 'Custom'])});
+    const entry = new Adw.EntryRow({title: 'Pattern, such as %a %-d %b', show_apply_button: true});
+
+    const sync = () => {
+        const value = settings.get_string('date-format');
+        const index = DATE_FORMATS.indexOf(value);
+        combo.selected = index >= 0 ? index : DATE_FORMATS.length;
+        entry.text = value;
+        entry.visible = index < 0;
+    };
+    sync();
+    const id = settings.connect('changed::date-format', sync);
+    combo.connect('destroy', () => settings.disconnect(id));
+    combo.connect('notify::selected', () => {
+        const format = DATE_FORMATS[combo.selected];
+        if (format === undefined)
+            entry.visible = true;
+        else if (format !== settings.get_string('date-format'))
+            settings.set_string('date-format', format);
+    });
+    entry.connect('apply', () => settings.set_string('date-format', entry.text));
+    return [combo, entry];
+}
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].
 const POSITION_PRESETS: [string, number, number, string][] = [

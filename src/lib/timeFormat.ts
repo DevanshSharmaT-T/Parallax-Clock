@@ -26,3 +26,13 @@ export function timeText(time: ClockTime, padHour = time.use24h): string {
 export function meridiem({hour, use24h}: ClockTime): string {
     return use24h ? '' : hour < 12 ? 'AM' : 'PM';
 }
+
+/** Something with GLib.DateTime's format(). */
+interface Formattable {
+    format(pattern: string): string | null;
+}
+
+/** The date in the chosen pattern, or in the face's own when none is chosen. */
+export function formatDate(now: Formattable, pattern: string, facePattern: string): string {
+    return now.format(pattern || facePattern) ?? '';
+}

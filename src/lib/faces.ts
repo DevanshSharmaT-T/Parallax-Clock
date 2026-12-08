@@ -49,6 +49,8 @@ export interface FaceStyle {
     align: Pango.Alignment;
     /** False when the date is set to hidden. */
     showDate: boolean;
+    /** The date pattern chosen in the settings; empty for the face's own. */
+    dateFormat: string;
 }
 
 /** One way of drawing the time. The clock layer places the actor and the date. */

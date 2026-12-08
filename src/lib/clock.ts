@@ -9,6 +9,7 @@ import St from 'gi://St';
 import type {FaceName} from './faceNames.js';
 import {createFace, cssFont, type ClockFace} from './faces.js';
 import {clamp, type Rect} from './geometry.js';
+import {formatDate} from './timeFormat.js';
 import {partOfDay} from './words.js';
 
 // Date font size as a fraction of the monitor height, before clock-scale.
@@ -152,6 +153,7 @@ export class ClockLayer {
             break;
         case 'clock-font':
         case 'small-font':
+        case 'date-format':
         case 'clock-opacity':
         case 'stack-digits':
         case 'time-format':
@@ -194,7 +196,8 @@ export class ClockLayer {
         if (!smallName)
             smallFont.unset_fields(Pango.FontMask.WEIGHT);
         const showDate = this._settings.get_string('date-position') !== 'hidden';
-        this._face.render({now, hour: now.get_hour(), minute: now.get_minute(), use24h: this._use24h()}, {
+        const time = {now, hour: now.get_hour(), minute: now.get_minute(), use24h: this._use24h()};
+        const style = {
             font,
             smallFont,
             unit: this._monitorHeight * this._scale,
@@ -203,13 +206,15 @@ export class ClockLayer {
             stacked: this._settings.get_boolean('stack-digits'),
             align: lineAlign(this._settings.get_string('text-align')),
             showDate,
-        });
+            dateFormat: this._settings.get_string('date-format'),
+        };
+        this._face.render(time, style);
 
         this._date.visible = showDate && !this._face.drawsDate;
         if (this._date.visible) {
             const dateSize = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
             this._date.style = `${cssFont(smallFont, 600)} font-size: ${dateSize}px; color: ${this._color};`;
-            this._date.text = now.format('%A, %B %-d') ?? '';
+            this._date.text = formatDate(now, style.dateFormat, '%A, %B %-d');
         }
         this._greeting.visible = this._settings.get_boolean('show-greeting') && !this._face.drawsGreeting;
         if (this._greeting.visible) {

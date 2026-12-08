@@ -2,7 +2,7 @@ import Pango from 'gi://Pango';
 
 import {alignOffset, Canvas, column, parseColor, type Block, type ColumnItem, type PlacedText} from './canvas.js';
 import type {ClockFace, FaceStyle, FaceTime} from './faces.js';
-import {displayHour, meridiem, pad, timeText} from './timeFormat.js';
+import {displayHour, formatDate, meridiem, pad, timeText} from './timeFormat.js';
 import {partOfDay} from './words.js';
 
 // Sizes as a fraction of FaceStyle.unit.
@@ -31,7 +31,7 @@ export class BoldFace implements ClockFace {
         const color = parseColor(style.color);
         const items = [];
         if (style.showDate) {
-            const date = (time.now.format('%a %-d %b') ?? '').toUpperCase();
+            const date = formatDate(time.now, style.dateFormat, '%a %-d %b').toUpperCase();
             items.push({
                 block: this._canvas.text(date, style.smallFont, {size: unit * BOLD.date, defaultWeight: 600, spacing: 0.38}),
                 color, alpha: 0.9,
@@ -113,7 +113,7 @@ export class ScriptFace implements ClockFace {
         const weekday = this._canvas.text((time.now.format('%A') ?? '').toLowerCase(), SCRIPT_FONT,
             {size: unit * SCRIPT.weekday, weight: 700});
         const date = style.showDate
-            ? this._canvas.text((time.now.format('%-d %B %Y') ?? '').toUpperCase(), style.smallFont,
+            ? this._canvas.text(formatDate(time.now, style.dateFormat, '%-d %B %Y').toUpperCase(), style.smallFont,
                 {size: unit * SCRIPT.date, defaultWeight: 500, spacing: 0.3})
             : null;
 
@@ -238,7 +238,7 @@ export class InfoFace implements ClockFace {
         }];
         const details = [meridiem(time)];
         if (style.showDate)
-            details.push(time.now.format('%A') ?? '', time.now.format('%-d %B %Y') ?? '');
+            details.push(formatDate(time.now, style.dateFormat, '%A  |  %-d %B %Y'));
         const line = details.filter(detail => detail).join('  |  ');
         if (line) {
             items.push({
