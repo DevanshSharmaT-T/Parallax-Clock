@@ -6,23 +6,20 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import {createFace, cssFont, type ClockFace} from './faces.js';
 import {clamp, type Rect} from './geometry.js';
 
-// Font sizes as a fraction of the monitor height, before clock-scale.
-const TIME_SIZE = 0.2;
-const STACKED_TIME_SIZE = 0.17;
+// Date font size as a fraction of the monitor height, before clock-scale.
 const DATE_SIZE = 0.026;
-// Pango line_height factor that pulls stacked hours and minutes together.
-const STACKED_LINE_HEIGHT = 0.8;
 
 const MIN_SCALE = 0.3;
 const MAX_SCALE = 3.0;
 
-/** The date and time labels, aligned inside the container passed to the constructor. */
+/** The date and a clock face, aligned inside the container passed to the constructor. */
 export class ClockLayer {
     readonly actor: St.Widget;
     private readonly _date: St.Label;
-    private readonly _time: St.Label;
+    private readonly _face: ClockFace;
     private readonly _xAlign: Clutter.AlignConstraint;
     private readonly _yAlign: Clutter.AlignConstraint;
     private readonly _wallClock = new GnomeDesktop.WallClock();
@@ -38,11 +35,10 @@ export class ClockLayer {
             layout_manager: new Clutter.BoxLayout({orientation: Clutter.Orientation.VERTICAL}),
         });
         this._date = new St.Label({style_class: 'parallax-clock-date'});
-        this._time = new St.Label({style_class: 'parallax-clock-time'});
-        for (const label of [this._date, this._time]) {
-            label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-            this.actor.add_child(label);
-        }
+        this._date.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        this.actor.add_child(this._date);
+        this._face = createFace('classic');
+        this.actor.add_child(this._face.actor);
 
         // Alignment factors keep the whole clock on screen: 0 is the left or
         // top edge of the container, 1 the right or bottom edge.
@@ -54,15 +50,13 @@ export class ClockLayer {
         this._scale = _settings.get_double('clock-scale');
         this._signals.push(
             [_settings, _settings.connect('changed', (_s, key: string) => this._onSettingChanged(key))],
-            [this._interface, this._interface.connect('changed::clock-format', () => this._updateText())],
-            [this._wallClock, this._wallClock.connect('notify::clock', () => this._updateText())],
+            [this._interface, this._interface.connect('changed::clock-format', () => this._render())],
+            [this._wallClock, this._wallClock.connect('notify::clock', () => this._render())],
         );
 
         this._applyAlignment();
-        this._applyTextAlign();
-        this._applyDatePosition();
-        this._applyStyle();
-        this._updateText();
+        this._applyLayout();
+        this._render();
     }
 
     /** Clock bounds inside the container. */
@@ -83,14 +77,14 @@ export class ClockLayer {
     setMonitorHeight(height: number) {
         if (height !== this._monitorHeight) {
             this._monitorHeight = height;
-            this._applyStyle();
+            this._render();
         }
     }
 
     setColor(color: string) {
         if (color !== this._color) {
             this._color = color;
-            this._applyStyle();
+            this._render();
         }
     }
 
@@ -103,7 +97,7 @@ export class ClockLayer {
     /** Previews a size without saving it; see saveLayout(). */
     setScale(scale: number) {
         this._scale = clamp(scale, MIN_SCALE, MAX_SCALE);
-        this._applyStyle();
+        this._render();
     }
 
     saveLayout() {
@@ -130,25 +124,18 @@ export class ClockLayer {
             break;
         case 'clock-scale':
             this._scale = this._settings.get_double('clock-scale');
-            this._applyStyle();
+            this._render();
+            break;
+        case 'text-align':
+        case 'date-position':
+            this._applyLayout();
+            this._render();
             break;
         case 'clock-font':
         case 'clock-opacity':
-            this._applyStyle();
-            break;
         case 'stack-digits':
-            this._applyStyle();
-            this._updateText();
-            break;
         case 'time-format':
-            this._updateText();
-            break;
-        case 'text-align':
-            this._applyTextAlign();
-            break;
-        case 'date-position':
-            this._applyDatePosition();
-            this._updateText();
+            this._render();
             break;
         }
     }
@@ -157,63 +144,36 @@ export class ClockLayer {
         this.setAlignment(this._settings.get_double('clock-x'), this._settings.get_double('clock-y'));
     }
 
-    private _applyTextAlign() {
-        const aligns: Record<string, [Clutter.ActorAlign, Pango.Alignment]> = {
-            left: [Clutter.ActorAlign.START, Pango.Alignment.LEFT],
-            right: [Clutter.ActorAlign.END, Pango.Alignment.RIGHT],
-        };
-        const [actorAlign, lineAlign] = aligns[this._settings.get_string('text-align')] ??
-            [Clutter.ActorAlign.CENTER, Pango.Alignment.CENTER];
-        for (const label of [this._date, this._time]) {
-            label.x_align = actorAlign;
-            label.clutter_text.line_alignment = lineAlign;
-        }
-    }
-
-    private _applyDatePosition() {
+    /** Lines the date and face up, and puts the date above or below the face. */
+    private _applyLayout() {
+        const align = this._settings.get_string('text-align');
+        this._date.x_align = this._face.actor.x_align = actorAlign(align);
+        this._date.clutter_text.line_alignment = lineAlign(align);
         if (this._settings.get_string('date-position') === 'below')
-            this.actor.set_child_above_sibling(this._date, this._time);
+            this.actor.set_child_above_sibling(this._date, this._face.actor);
         else
-            this.actor.set_child_below_sibling(this._date, this._time);
+            this.actor.set_child_below_sibling(this._date, this._face.actor);
     }
 
-    private _applyStyle() {
-        const desc = Pango.FontDescription.from_string(this._settings.get_string('clock-font'));
-        const fields = desc.get_set_fields();
-        const family = fields & Pango.FontMask.FAMILY ? desc.get_family() : null;
-        const weight = fields & Pango.FontMask.WEIGHT ? desc.get_weight() : Pango.Weight.BOLD;
-        const italic = fields & Pango.FontMask.STYLE && desc.get_style() !== Pango.Style.NORMAL;
-        const font = [
-            family ? `font-family: "${family.replace(/["\\]/g, '\\$&')}";` : '',
-            `font-style: ${italic ? 'italic' : 'normal'};`,
-        ].join(' ');
-
-        const stacked = this._settings.get_boolean('stack-digits');
-        const timeSize = Math.round(this._monitorHeight * (stacked ? STACKED_TIME_SIZE : TIME_SIZE) * this._scale);
-        const dateSize = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
-        this._time.style =
-            `${font} font-weight: ${cssWeight(weight)}; font-size: ${timeSize}px; color: ${this._color};`;
-        this._date.style =
-            `${font} font-weight: ${cssWeight(Math.min(weight, 600))}; font-size: ${dateSize}px; color: ${this._color};`;
-        this.actor.opacity = Math.round(this._settings.get_double('clock-opacity') * 255);
-    }
-
-    private _updateText() {
+    private _render() {
         const now = GLib.DateTime.new_now_local();
-        const use24h = this._use24h();
-        let hour = now.get_hour();
-        if (!use24h)
-            hour = hour % 12 || 12;
-        const minutes = pad(now.get_minute());
-
-        this._time.clutter_text.set_markup(this._settings.get_boolean('stack-digits')
-            ? `<span line_height="${STACKED_LINE_HEIGHT}">${pad(hour)}\n${minutes}</span>`
-            : `${use24h ? pad(hour) : hour}:${minutes}`);
+        const font = Pango.FontDescription.from_string(this._settings.get_string('clock-font'));
+        this._face.render({hour: now.get_hour(), minute: now.get_minute(), use24h: this._use24h()}, {
+            font,
+            unit: this._monitorHeight * this._scale,
+            color: this._color,
+            stacked: this._settings.get_boolean('stack-digits'),
+            align: lineAlign(this._settings.get_string('text-align')),
+        });
 
         const showDate = this._settings.get_string('date-position') !== 'hidden';
         this._date.visible = showDate;
-        if (showDate)
+        if (showDate) {
+            const dateSize = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
+            this._date.style = `${cssFont(font, 600)} font-size: ${dateSize}px; color: ${this._color};`;
             this._date.text = now.format('%A, %B %-d') ?? '';
+        }
+        this.actor.opacity = Math.round(this._settings.get_double('clock-opacity') * 255);
     }
 
     private _use24h(): boolean {
@@ -228,11 +188,12 @@ export class ClockLayer {
     }
 }
 
-function pad(value: number): string {
-    return `${value}`.padStart(2, '0');
+function actorAlign(align: string): Clutter.ActorAlign {
+    return align === 'left' ? Clutter.ActorAlign.START
+        : align === 'right' ? Clutter.ActorAlign.END : Clutter.ActorAlign.CENTER;
 }
 
-/** St only accepts multiples of 100 for font-weight. */
-function cssWeight(weight: number): number {
-    return clamp(Math.round(weight / 100) * 100, 100, 900);
+function lineAlign(align: string): Pango.Alignment {
+    return align === 'left' ? Pango.Alignment.LEFT
+        : align === 'right' ? Pango.Alignment.RIGHT : Pango.Alignment.CENTER;
 }
