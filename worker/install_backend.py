@@ -29,6 +29,7 @@ FONT_SOURCE = HERE.parent / 'fonts'
 FONTS = [
     ('Antonio-VariableFont_wght.ttf', 'Antonio', 'OFL.txt'),
     ('DancingScript-VariableFont_wght.ttf', 'Dancing Script', 'DancingScript-OFL.txt'),
+    ('Orbitron-VariableFont_wght.ttf', 'Orbitron', 'Orbitron-OFL.txt'),
 ]
 CHUNK = 1 << 20
 

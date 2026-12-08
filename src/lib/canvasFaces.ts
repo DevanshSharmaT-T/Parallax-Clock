@@ -3,6 +3,7 @@ import Pango from 'gi://Pango';
 import {alignOffset, Canvas, column, parseColor, type Block, type PlacedText} from './canvas.js';
 import type {ClockFace, FaceStyle, FaceTime} from './faces.js';
 import {displayHour, meridiem, pad, timeText} from './timeFormat.js';
+import {partOfDay} from './words.js';
 
 // Sizes as a fraction of FaceStyle.unit.
 const BOLD = {time: 0.2, date: 0.028, gap: 0.022, fade: 0.35};
@@ -12,6 +13,9 @@ const TWO_TONE = {digits: 0.19, gap: 0.025};
 const SCRIPT = {time: 0.22, weekday: 0.1, date: 0.022, gap: 0.02, timeAlpha: 0.45, weekdayAt: 0.8};
 // Installed with the backend; see worker/install_backend.py.
 const SCRIPT_FONT = Pango.FontDescription.from_string('Dancing Script');
+// Spacing in em for the small spaced lines.
+const TECH = {weekday: 0.085, text: 0.016, rule: 0.07, gap: 0.014, spacing: 0.45};
+const TECH_FONT = Pango.FontDescription.from_string('Orbitron');
 const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, fade: 0.12, monthAt: 0.58};
 
 /** A small letter-spaced date above a heavy time that fades towards its bottom. */
@@ -126,5 +130,50 @@ export class ScriptFace implements ClockFace {
             bottom += date.ink.height;
         }
         this._canvas.show({width, height: bottom, texts});
+    }
+}
+
+/**
+ * A greeting, a big futuristic weekday, then the date and time, between two
+ * thin rules.
+ */
+export class TechFace implements ClockFace {
+    private readonly _canvas = new Canvas();
+    readonly actor = this._canvas.actor;
+    readonly drawsDate = true;
+
+    render(time: FaceTime, style: FaceStyle) {
+        const {unit} = style;
+        const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
+        const gap = unit * TECH.gap;
+        const small = (text: string) => ({
+            block: this._canvas.text(text.toUpperCase(), style.smallFont,
+                {size: unit * TECH.text, defaultWeight: 600, spacing: TECH.spacing}),
+            color: accent, alpha: 0.9, gap,
+        });
+        const items = [
+            small('good'),
+            small(partOfDay(time.hour)),
+            {
+                block: this._canvas.text((time.now.format('%a') ?? '').toUpperCase(), TECH_FONT,
+                    {size: unit * TECH.weekday, weight: 900, spacing: 0.08}),
+                color, gap: gap * 1.6,
+            },
+        ];
+        if (style.showDate)
+            items.push({...small(time.now.format('%-d %B') ?? ''), gap: gap * 1.6});
+        items.push(small(`${timeText(time, true)} ${meridiem(time)}`.trim()));
+
+        const rule = unit * TECH.rule;
+        const scene = column(items, style.align, 0, rule + gap);
+        const x = alignOffset(style.align, scene.width, 0) + (style.align === Pango.Alignment.LEFT ? 1 : 0);
+        const bottom = rule + gap + scene.height + gap;
+        const line = {x1: x, x2: x, width: Math.max(1, unit * 0.0015), color: accent, alpha: 0.7};
+        this._canvas.show({
+            width: scene.width,
+            height: bottom + rule,
+            texts: scene.texts,
+            lines: [{...line, y1: 0, y2: rule}, {...line, y1: bottom, y2: bottom + rule}],
+        });
     }
 }

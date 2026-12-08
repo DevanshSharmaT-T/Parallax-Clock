@@ -15,6 +15,7 @@
     <value nick="twotone" value="6"/>
     <value nick="poster" value="7"/>
     <value nick="script" value="8"/>
+    <value nick="tech" value="9"/>
   </enum>
   <enum id="org.gnome.shell.extensions.parallax-clock.DatePosition">
     <value nick="above" value="0"/>
@@ -32,7 +33,7 @@
     <key name="clock-face" enum="org.gnome.shell.extensions.parallax-clock.ClockFace">
       <default>'classic'</default>
       <summary>How the time is drawn</summary>
-      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date; "twotone" stacks the digits in two crossed colors; "poster" is a giant day number with the month, time and weekday; "script" writes the weekday across a thin time.</description>
+      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date; "twotone" stacks the digits in two crossed colors; "poster" is a giant day number with the month, time and weekday; "script" writes the weekday across a thin time; "tech" is a greeting and a big weekday between thin rules.</description>
     </key>
     <key name="time-format" enum="org.gnome.shell.extensions.parallax-clock.TimeFormat">
       <default>'system'</default>

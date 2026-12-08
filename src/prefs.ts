@@ -108,6 +108,7 @@ const CLOCK_FACES: [string, string][] = [
     ['twotone', 'Two-tone stack'],
     ['poster', 'Poster'],
     ['script', 'Script'],
+    ['tech', 'Tech'],
 ];
 
 // Spots that suit common wallpapers: [label, clock-x, clock-y, text-align].

@@ -24,3 +24,12 @@ function minuteWords(minute: number): string {
     const ones = minute % 10;
     return ones ? `${TENS[Math.floor(minute / 10)]}-${ONES[ones]}` : TENS[minute / 10];
 }
+
+/** The part of the day: 'morning' from 5:00, 'afternoon' from 12:00, 'evening' from 17:00, 'night' from 21:00. */
+export function partOfDay(hour: number): string {
+    if (hour >= 5 && hour < 12)
+        return 'morning';
+    if (hour >= 12 && hour < 17)
+        return 'afternoon';
+    return hour >= 17 && hour < 21 ? 'evening' : 'night';
+}
