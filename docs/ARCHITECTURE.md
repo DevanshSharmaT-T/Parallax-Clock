@@ -36,7 +36,7 @@ land on the wallpaper's own pixels, so no seam shows.
 src
 ├── extension.ts         enable() and disable(): creates and destroys DepthClock
 ├── prefs.ts             the preferences window (Style, Clock and Depth pages)
-├── stylesheet.css       only the editing view; clock styles are set inline
+├── stylesheet.css       empty: clock styles are set inline
 └── lib
     ├── depthClock.ts    owns the layer stack; reacts to wallpaper, monitor and
     │                    setting changes; picks colors; runs the legibility guard
@@ -53,7 +53,6 @@ src
     ├── timeFormat.ts    hour, AM/PM and date text
     ├── words.ts         the time in English words, and the part of the day
     ├── foreground.ts    ForegroundLayer: loads and fades the cutout
-    ├── editMode.ts      the full-screen view for placing the clock
     ├── segmenter.ts     runs the worker and keeps its results in the cache
     ├── wallpaper.ts     follows the wallpaper settings and the image file
     ├── color.ts         clock and second color from the wallpaper (WCAG)
@@ -129,11 +128,8 @@ To add a face:
 ## Settings
 
 All keys are in `schemas/org.gnome.shell.extensions.parallax-clock.gschema.xml`.
-Two are internal:
-
-- `edit-mode`: the preferences set it to open the placing view in the shell.
-- `backend-revision`: the preferences bump it after installing the backend, so
-  the shell retries a wallpaper that failed before.
+One is internal: `backend-revision`. The preferences bump it after installing
+the backend, so the shell retries a wallpaper that failed before.
 
 ## Build
 

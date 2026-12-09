@@ -11,7 +11,7 @@
 #   WAIT_SECONDS  extra seconds before the screenshot (default 3)
 #   SHELL_MODE    session mode (default user; ubuntu adds the dock and desktop icons)
 #   AFTER_START   shell commands to run once the desktop shows, e.g.
-#                 "gsettings --schemadir dist/schemas set org.gnome.shell.extensions.parallax-clock edit-mode true"
+#                 "gsettings --schemadir dist/schemas set org.gnome.shell.extensions.parallax-clock clock-y 0.8"
 #
 # The AI backend is used from .dev/data/parallax-clock; set it up with
 #   XDG_DATA_HOME=$PWD/.dev/data python3 worker/install_backend.py install

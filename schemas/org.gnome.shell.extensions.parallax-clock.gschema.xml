@@ -137,9 +137,5 @@
       <default>0</default>
       <summary>Internal: bumped by the preferences window after installing the AI backend</summary>
     </key>
-    <key name="edit-mode" type="b">
-      <default>false</default>
-      <summary>Internal: set by the preferences window to start on-desktop positioning</summary>
-    </key>
   </schema>
 </schemalist>

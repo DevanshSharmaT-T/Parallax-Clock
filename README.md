@@ -190,13 +190,6 @@ The date format offers common patterns, or a pattern of your own in GLib's
 codes, such as `%a %-d %b` for Tue 8 Dec. Face default lets each face use its
 own pattern. Poster, tech and split show the date in parts and ignore it.
 
-**Place on desktop**: windows and desktop icons sit above the clock and take
-its clicks, so the clock is placed in a separate view. On the Clock page, click
-Start next to Place on desktop. A full-screen view shows the wallpaper, the
-clock and the subject. Drag to move the clock and scroll to resize it. Press
-Esc or Enter, or click Done, to finish; the new position is kept in every case.
-The view also finishes on its own after two minutes without input.
-
 **Depth page**: whether the subject is drawn in front of the clock, the
 legibility guard, the AI backend status with its Install button, and a button
 that clears cached results.

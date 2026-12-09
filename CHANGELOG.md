@@ -5,6 +5,12 @@ All notable changes to Parallax Clock. Versions follow
 
 ## Unreleased
 
+### Removed
+
+- The full-screen view for dragging and resizing the clock on the desktop
+  (Place on desktop). Set the position with the presets and the Horizontal and
+  Vertical values, and the size on the Style page.
+
 ## 0.1.0 - 2026-12-09
 
 The first release, for GNOME Shell 46.

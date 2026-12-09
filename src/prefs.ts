@@ -80,15 +80,6 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
         title: 'Position',
         description: '0 % puts the clock against the left or top edge, 100 % against the right or bottom edge.',
     });
-    const placeButton = new Gtk.Button({label: 'Start', valign: Gtk.Align.CENTER});
-    placeButton.connect('clicked', () => settings.set_boolean('edit-mode', true));
-    const placeRow = new Adw.ActionRow({
-        title: 'Place on desktop',
-        subtitle: 'Drag the clock over your wallpaper, scroll to resize',
-        activatable_widget: placeButton,
-    });
-    placeRow.add_suffix(placeButton);
-    position.add(placeRow);
     position.add(presetRow(settings));
     position.add(percentRow(settings, 'clock-x', 'Horizontal', 0, 100));
     position.add(percentRow(settings, 'clock-y', 'Vertical', 0, 100));

@@ -17,9 +17,6 @@ const DATE_SIZE = 0.026;
 // Letter spacing of the greeting, in em.
 const GREETING_SPACING = 0.3;
 
-const MIN_SCALE = 0.3;
-const MAX_SCALE = 3.0;
-
 /** The date and a clock face, aligned inside the container passed to the constructor. */
 export class ClockLayer {
     readonly actor: St.Widget;
@@ -77,14 +74,6 @@ export class ClockLayer {
         return {x: box.x1, y: box.y1, width: box.get_width(), height: box.get_height()};
     }
 
-    get alignment(): [number, number] {
-        return [this._xAlign.factor, this._yAlign.factor];
-    }
-
-    get scale(): number {
-        return this._scale;
-    }
-
     /** Font sizes follow the monitor height. */
     setMonitorHeight(height: number) {
         if (height !== this._monitorHeight) {
@@ -100,25 +89,6 @@ export class ClockLayer {
             this._accent = accent;
             this._render();
         }
-    }
-
-    /** Previews a position without saving it; see saveLayout(). */
-    setAlignment(x: number, y: number) {
-        this._xAlign.factor = clamp(x, 0, 1);
-        this._yAlign.factor = clamp(y, 0, 1);
-    }
-
-    /** Previews a size without saving it; see saveLayout(). */
-    setScale(scale: number) {
-        this._scale = clamp(scale, MIN_SCALE, MAX_SCALE);
-        this._render();
-    }
-
-    saveLayout() {
-        const round = (value: number) => Math.round(value * 1000) / 1000;
-        this._settings.set_double('clock-x', round(this._xAlign.factor));
-        this._settings.set_double('clock-y', round(this._yAlign.factor));
-        this._settings.set_double('clock-scale', round(this._scale));
     }
 
     destroy() {
@@ -166,7 +136,8 @@ export class ClockLayer {
     }
 
     private _applyAlignment() {
-        this.setAlignment(this._settings.get_double('clock-x'), this._settings.get_double('clock-y'));
+        this._xAlign.factor = clamp(this._settings.get_double('clock-x'), 0, 1);
+        this._yAlign.factor = clamp(this._settings.get_double('clock-y'), 0, 1);
     }
 
     private _replaceFace() {
