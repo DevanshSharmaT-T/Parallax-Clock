@@ -181,9 +181,14 @@ Notes on the faces:
   below the time does not move it, but hiding the date does hide it.
 
 **Clock page**: time format (follow system, 12-hour or 24-hour), the date
-above or below the time or hidden, the date format, an optional greeting (GOOD
-EVENING) and the position. Position presets put the clock at the top left, top
-center, center or bottom left in one click.
+above or below the time or hidden, the date format, the greeting and the
+position. Position presets put the clock at the top left, top center, center
+or bottom left in one click.
+
+The greeting sits above the clock in the second color. It can be off, follow
+the time of day (GOOD MORNING, AFTERNOON, EVENING or NIGHT), or show a text of
+your own: choose Custom, type the text and press Enter or the apply button. The
+tech face always greets; a custom text replaces its own greeting.
 
 The date format offers common patterns, or a pattern of your own in GLib's
 [`g_date_time_format()`](https://docs.gtk.org/glib/method.DateTime.format.html)

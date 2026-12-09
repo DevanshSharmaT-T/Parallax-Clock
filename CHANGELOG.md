@@ -5,6 +5,12 @@ All notable changes to Parallax Clock. Versions follow
 
 ## Unreleased
 
+### Added
+
+- A greeting of your own: the greeting can be off, follow the time of day, or
+  show a custom text. The setting replaces the greeting switch, so turn the
+  greeting on again after updating.
+
 ### Removed
 
 - The full-screen view for dragging and resizing the clock on the desktop

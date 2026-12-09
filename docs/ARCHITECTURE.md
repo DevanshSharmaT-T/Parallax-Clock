@@ -103,7 +103,7 @@ A face implements `ClockFace` in `faces.ts`: an actor, and
 `render(time, style)`, which `ClockLayer` calls every minute and after every
 setting change. `FaceStyle` holds everything the settings decide: fonts, a size
 unit (monitor height × clock size), both colors, alignment, the date pattern,
-letter spacing, fade and opacity.
+letter spacing, fade, opacity and a custom greeting.
 
 A face that lays out its own date sets `drawsDate`, so `ClockLayer` hides its
 date line. Tech sets `drawsGreeting` for the same reason.

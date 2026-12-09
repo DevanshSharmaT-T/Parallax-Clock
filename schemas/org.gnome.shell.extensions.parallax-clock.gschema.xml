@@ -24,6 +24,11 @@
     <value nick="below" value="1"/>
     <value nick="hidden" value="2"/>
   </enum>
+  <enum id="org.gnome.shell.extensions.parallax-clock.Greeting">
+    <value nick="off" value="0"/>
+    <value nick="auto" value="1"/>
+    <value nick="custom" value="2"/>
+  </enum>
   <enum id="org.gnome.shell.extensions.parallax-clock.TextAlign">
     <value nick="left" value="0"/>
     <value nick="center" value="1"/>
@@ -55,9 +60,14 @@
       <summary>Date pattern, in GLib's g_date_time_format() codes</summary>
       <description>Empty lets each face use its own pattern. Faces that split the date into parts, such as poster, ignore it.</description>
     </key>
-    <key name="show-greeting" type="b">
-      <default>false</default>
-      <summary>Show a greeting such as GOOD EVENING above the clock</summary>
+    <key name="greeting" enum="org.gnome.shell.extensions.parallax-clock.Greeting">
+      <default>'off'</default>
+      <summary>The greeting above the clock</summary>
+      <description>"auto" greets by the time of day, such as GOOD EVENING; "custom" shows greeting-text. The tech face greets by itself: it shows "auto" when this is "off".</description>
+    </key>
+    <key name="greeting-text" type="s">
+      <default>''</default>
+      <summary>The greeting shown when greeting is "custom"</summary>
     </key>
     <key name="stack-digits" type="b">
       <default>false</default>

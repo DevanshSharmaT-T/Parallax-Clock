@@ -73,7 +73,8 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
         [['above', 'Above the time'], ['below', 'Below the time'], ['hidden', 'Hidden']]));
     for (const row of dateFormatRows(settings))
         time.add(row);
-    time.add(switchRow(settings, 'show-greeting', 'Greeting', 'Good morning, afternoon, evening or night'));
+    for (const row of greetingRows(settings))
+        time.add(row);
     page.add(time);
 
     const position = new Adw.PreferencesGroup({
@@ -152,6 +153,27 @@ function dateFormatRows(settings: Gio.Settings): [Adw.ComboRow, Adw.EntryRow] {
             settings.set_string('date-format', format);
     });
     entry.connect('apply', () => settings.set_string('date-format', entry.text));
+    return [combo, entry];
+}
+
+/** The greeting: off, by the time of day, or a text of your own in an entry shown for it. */
+function greetingRows(settings: Gio.Settings): [Adw.ComboRow, Adw.EntryRow] {
+    const combo = comboRow(settings, 'greeting', 'Greeting',
+        [['off', 'Off'], ['auto', 'Good morning, afternoon…'], ['custom', 'Custom']]);
+    const entry = new Adw.EntryRow({title: 'Greeting text', show_apply_button: true});
+    entry.text = settings.get_string('greeting-text');
+    const sync = () => {
+        entry.visible = settings.get_string('greeting') === 'custom';
+    };
+    sync();
+    const ids = [
+        settings.connect('changed::greeting', sync),
+        settings.connect('changed::greeting-text', () => {
+            entry.text = settings.get_string('greeting-text');
+        }),
+    ];
+    entry.connect('destroy', () => ids.forEach(id => settings.disconnect(id)));
+    entry.connect('apply', () => settings.set_string('greeting-text', entry.text));
     return [combo, entry];
 }
 

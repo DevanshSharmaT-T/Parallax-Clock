@@ -166,9 +166,9 @@ export class TechFace implements ClockFace {
                 {size: unit * TECH.text, defaultWeight: 600, spacing: TECH.spacing}),
             color: accent, alpha: 0.9, gap,
         });
+        const greeting = style.customGreeting ? [style.customGreeting] : ['good', partOfDay(time.hour)];
         const items = [
-            small('good'),
-            small(partOfDay(time.hour)),
+            ...greeting.map(small),
             {
                 block: this._canvas.text((time.now.format('%a') ?? '').toUpperCase(), TECH_FONT,
                     {size: unit * TECH.weekday, weight: 900, spacing: 0.08 + style.letterSpacing}),

@@ -117,7 +117,8 @@ export class ClockLayer {
             break;
         case 'text-align':
         case 'date-position':
-        case 'show-greeting':
+        case 'greeting':
+        case 'greeting-text':
             this._applyLayout();
             this._render();
             break;
@@ -184,6 +185,7 @@ export class ClockLayer {
             letterSpacing: this._settings.get_double('letter-spacing'),
             fade: this._settings.get_double('fade'),
             timeOpacity: this._settings.get_double('time-opacity'),
+            customGreeting: this._customGreeting(),
         };
         this._face.render(time, style);
 
@@ -193,14 +195,24 @@ export class ClockLayer {
             this._date.style = `${cssFont(smallFont, 600)} font-size: ${dateSize}px; color: ${this._color};`;
             this._date.text = formatDate(now, style.dateFormat, '%A, %B %-d');
         }
-        this._greeting.visible = this._settings.get_boolean('show-greeting') && !this._face.drawsGreeting;
+        const greeting = this._settings.get_string('greeting') === 'auto'
+            ? `GOOD ${partOfDay(now.get_hour()).toUpperCase()}`
+            : style.customGreeting;
+        this._greeting.visible = greeting !== '' && !this._face.drawsGreeting;
         if (this._greeting.visible) {
             const size = Math.max(8, Math.round(this._monitorHeight * DATE_SIZE * this._scale));
             this._greeting.style = `${cssFont(smallFont, 600)} font-size: ${size}px; ` +
                 `letter-spacing: ${Math.round(size * GREETING_SPACING)}px; color: ${this._accent};`;
-            this._greeting.text = `GOOD ${partOfDay(now.get_hour()).toUpperCase()}`;
+            this._greeting.text = greeting;
         }
         this.actor.opacity = Math.round(this._settings.get_double('clock-opacity') * 255);
+    }
+
+    /** The greeting text when the greeting is set to custom, else empty. */
+    private _customGreeting(): string {
+        return this._settings.get_string('greeting') === 'custom'
+            ? this._settings.get_string('greeting-text').trim()
+            : '';
     }
 
     private _use24h(): boolean {

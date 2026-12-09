@@ -57,6 +57,8 @@ export interface FaceStyle {
     fade: number;
     /** Opacity of the time, or of what stands for it, such as the analog hands. */
     timeOpacity: number;
+    /** A greeting of the user's own; empty to greet by the time of day. */
+    customGreeting: string;
 }
 
 /** One way of drawing the time. The clock layer places the actor and the date. */
