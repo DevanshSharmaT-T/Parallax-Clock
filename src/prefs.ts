@@ -123,6 +123,12 @@ const CLOCK_FACES: [string, string][] = [
     ['tech', 'Tech'],
     ['split', 'Split'],
     ['info', 'Info line'],
+    ['segment', 'Seven-segment'],
+    ['dots', 'Dot matrix'],
+    ['binary', 'Binary'],
+    ['rings', 'Rings'],
+    ['flip', 'Flip cards'],
+    ['roman', 'Roman numerals'],
 ];
 
 // Patterns offered for the date; '' lets each face use its own.

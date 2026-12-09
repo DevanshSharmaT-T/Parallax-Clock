@@ -48,7 +48,11 @@ src
     ├── canvas.ts        Canvas: measures text with Pango and paints it with
     │                    Cairo (fades, rotated text, rules); column() layout
     ├── canvasFaces.ts   the faces drawn on a Canvas (bold fade, two-tone stack,
-    │                    poster, script, tech, split, info line)
+    │                    poster, script, tech, split, info line, Roman numerals)
+    ├── shapeFaces.ts    the faces drawn as shapes on a Canvas (seven-segment,
+    │                    dot matrix, binary, rings, flip cards)
+    ├── glyphs.ts        seven-segment and dot-matrix digits, binary, Roman
+    │                    numerals
     ├── faceNames.ts     face names and lists, shared with the preferences
     ├── timeFormat.ts    hour, AM/PM and date text
     ├── words.ts         the time in English words, and the part of the day
@@ -66,8 +70,8 @@ worker
 └── requirements.txt     onnxruntime, numpy, pillow
 ```
 
-`faceNames.ts`, `timeFormat.ts`, `words.ts`, `color.ts` and `geometry.ts` import
-nothing from GNOME. The preferences window can import them, because it runs in
+`faceNames.ts`, `glyphs.ts`, `timeFormat.ts`, `words.ts`, `color.ts` and
+`geometry.ts` import nothing from GNOME. The preferences window can import them, because it runs in
 a separate GTK process where St and Clutter are not available. The tests in
 `tests/js` can import them too, because they run under plain Node.
 
@@ -116,12 +120,17 @@ Text is painted as filled outlines (`layout_path()` and `fill()`), not with
 `show_layout()`. GJS's cairo has no font options, and `show_layout()` on a
 transparent surface would use subpixel antialiasing, with colored fringes.
 
+A scene can also carry a `paint` function, which draws shapes with Cairo before
+the lines and texts: segments, dots, rings and cards. A text marked `knockout`
+is cut out of what is below it (Cairo's `DEST_OUT` operator) instead of being
+painted, which is how flip cards show the wallpaper through their digits.
+
 To add a face:
 
 1. Add its name to `FaceName` in `faceNames.ts`, and to the lists there if it
    stacks digits, ignores the time format or fades.
-2. Write the class in `faces.ts` or `canvasFaces.ts`, and add it to
-   `createFace()`.
+2. Write the class in `faces.ts`, `canvasFaces.ts` or `shapeFaces.ts`, and add
+   it to `createFace()`.
 3. Add the nick to the `ClockFace` enum in the schema, and a label to
    `CLOCK_FACES` in `prefs.ts`.
 

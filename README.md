@@ -144,7 +144,7 @@ opacity. Fine tuning sets the letter spacing, fade and opacity of the time.
 
 The faces are:
 
-![All twelve faces on the same wallpaper](assets/faces.jpg)
+![All eighteen faces on the same wallpaper](assets/faces.jpg)
 
 - **Classic**: bold digits.
 - **Mixed weight**: thin hours and bold minutes.
@@ -165,14 +165,28 @@ The faces are:
 - **Split**: a big time with the weekday, date and AM or PM beside it.
 - **Info line**: a big time over one line such as AM | Thursday | 8 December
   2026.
+- **Seven-segment**: slanted calculator-display digits, with the unlit
+  segments showing faintly.
+- **Dot matrix**: digits made of round dots on a 5 by 7 grid, with the unlit
+  dots showing faintly.
+- **Binary**: each digit of the time as a column of dots read as a binary
+  number from the bottom (1, 2, 4, 8), with the digit written small below it.
+  Hours are in the clock color, minutes in the second color.
+- **Rings**: the time inside two rings that fill up clockwise: the outer one
+  over the hour for the minutes, the inner one over 12 hours.
+- **Flip cards**: hours and minutes on two solid cards with a slit across, the
+  digits cut out so the wallpaper shows through them.
+- **Roman numerals**: the hours in large Roman numerals, a short rule, and the
+  minutes below. Zero, which Roman numerals lack, is written N.
 
 Notes on the faces:
 
-- Stacked digits apply to the classic, mixed weight and outline faces.
+- Stacked digits apply to the classic, mixed weight, outline, seven-segment,
+  dot matrix and flip cards faces.
 - Words and analog ignore the time format.
-- Analog ignores the clock font.
+- Analog, seven-segment, dot matrix and binary ignore the clock font.
 - The second color is used by two-tone stack, poster, script, tech, split, info
-  line and the greeting. With color from the wallpaper on, it is a stronger
+  line, binary, rings, Roman numerals and the greeting. With color from the wallpaper on, it is a stronger
   tint of the wallpaper's hue.
 - The fade setting applies to bold fade and poster.
 - Poster and split are laid out left to right and ignore the alignment

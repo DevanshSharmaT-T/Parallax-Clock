@@ -7,6 +7,9 @@ All notable changes to Parallax Clock. Versions follow
 
 ### Added
 
+- Six faces: seven-segment, dot matrix, binary, rings, flip cards and Roman
+  numerals. Seven-segment, dot matrix and flip cards can stack the digits.
+
 - A greeting of your own: the greeting can be off, follow the time of day, or
   show a custom text. The setting replaces the greeting switch, so turn the
   greeting on again after updating.
