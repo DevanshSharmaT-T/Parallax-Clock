@@ -5,20 +5,58 @@ All notable changes to Parallax Clock. Versions follow
 
 ## Unreleased
 
-### Added
+## 0.1.2 - 2026-12-09
 
-- Six faces: seven-segment, dot matrix, binary, rings, flip cards and Roman
-  numerals. Seven-segment, dot matrix and flip cards can stack the digits.
+Six new faces, a greeting of your own, and the on-desktop placing view
+removed. Still for GNOME Shell 46.
 
-- A greeting of your own: the greeting can be off, follow the time of day, or
-  show a custom text. The setting replaces the greeting switch, so turn the
-  greeting on again after updating.
+### Faces
+
+- Six faces, eighteen in all:
+  - **Seven-segment**: slanted calculator-display digits, with the unlit
+    segments showing faintly.
+  - **Dot matrix**: digits made of round dots on a 5 by 7 grid, with the
+    unlit dots showing faintly.
+  - **Binary**: each digit of the time as a column of dots read as a binary
+    number from the bottom (1, 2, 4, 8), with the digit written small below.
+    Hours are in the clock color, minutes in the second color.
+  - **Rings**: the time inside two rings that fill up clockwise, the outer one
+    for the minutes and the inner one for the hours of a 12-hour dial. On a
+    12-hour clock, AM or PM shows under the time.
+  - **Flip cards**: hours and minutes on two solid cards with a slit across,
+    the digits cut out so the wallpaper shows through. On a 12-hour clock, AM
+    or PM is cut out of the hours card.
+  - **Roman numerals**: the hours in large Roman numerals, a short rule, and
+    the minutes below in the second color. Zero is written N.
+- Stacked digits (hours above minutes) now also work with seven-segment, dot
+  matrix and flip cards.
+- Seven-segment, dot matrix and binary draw their own digits, so they ignore
+  the clock font.
+- The face gallery in the README shows all eighteen faces.
+
+### Greeting
+
+- The greeting can be off, follow the time of day (GOOD MORNING, AFTERNOON,
+  EVENING or NIGHT), or show a text of your own. Choose Custom on the Clock
+  page, type the text, and press Enter or the apply button.
+- The tech face always greets; a custom text replaces its own greeting.
+- The greeting switch is replaced by this choice. If you had the greeting on,
+  turn it on again after updating.
 
 ### Removed
 
 - The full-screen view for dragging and resizing the clock on the desktop
-  (Place on desktop). Set the position with the presets and the Horizontal and
-  Vertical values, and the size on the Style page.
+  (Place on desktop on the Clock page). Set the position with the presets and
+  the Horizontal and Vertical values, and the size on the Style page.
+
+### Settings
+
+For scripts that set the keys with `gsettings`:
+
+- New: `greeting` (`off`, `auto` or `custom`) and `greeting-text`.
+- New values of `clock-face`: `segment`, `dots`, `binary`, `rings`, `flip`
+  and `roman`.
+- Removed: `show-greeting` and the internal `edit-mode`.
 
 ## 0.1.0 - 2026-12-09
 
