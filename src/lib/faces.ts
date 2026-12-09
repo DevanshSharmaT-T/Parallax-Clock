@@ -7,10 +7,11 @@ import St from 'gi://St';
 
 import {parseColor, type CairoContext} from './canvas.js';
 import {
-    BoldFace, InfoFace, PosterFace, ScriptFace, SplitFace, TechFace, TwoToneFace,
+    BoldFace, InfoFace, PosterFace, RomanFace, ScriptFace, SplitFace, TechFace, TwoToneFace,
 } from './canvasFaces.js';
 import type {FaceName} from './faceNames.js';
 import {clamp} from './geometry.js';
+import {BinaryFace, DotsFace, FlipFace, RingsFace, SegmentFace} from './shapeFaces.js';
 import {displayHour, pad, type ClockTime} from './timeFormat.js';
 import {timeInWords} from './words.js';
 
@@ -57,6 +58,8 @@ export interface FaceStyle {
     fade: number;
     /** Opacity of the time, or of what stands for it, such as the analog hands. */
     timeOpacity: number;
+    /** A greeting of the user's own; empty to greet by the time of day. */
+    customGreeting: string;
 }
 
 /** One way of drawing the time. The clock layer places the actor and the date. */
@@ -93,6 +96,18 @@ export function createFace(name: FaceName): ClockFace {
         return new SplitFace();
     case 'info':
         return new InfoFace();
+    case 'segment':
+        return new SegmentFace();
+    case 'dots':
+        return new DotsFace();
+    case 'binary':
+        return new BinaryFace();
+    case 'rings':
+        return new RingsFace();
+    case 'flip':
+        return new FlipFace();
+    case 'roman':
+        return new RomanFace();
     default:
         return new DigitsFace(false);
     }

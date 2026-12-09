@@ -22,6 +22,11 @@ export function timeText(time: ClockTime, padHour = time.use24h): string {
     return `${padHour ? pad(hour) : hour}:${pad(time.minute)}`;
 }
 
+/** The digits as rows: hours above minutes when stacked, else the time on one line. */
+export function digitRows(time: ClockTime, stacked: boolean): string[] {
+    return stacked ? [pad(displayHour(time)), pad(time.minute)] : [timeText(time)];
+}
+
 /** 'AM' or 'PM' on a 12-hour clock; empty on a 24-hour one. */
 export function meridiem({hour, use24h}: ClockTime): string {
     return use24h ? '' : hour < 12 ? 'AM' : 'PM';

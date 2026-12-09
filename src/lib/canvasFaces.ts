@@ -2,6 +2,7 @@ import Pango from 'gi://Pango';
 
 import {alignOffset, Canvas, column, parseColor, type Block, type ColumnItem, type PlacedText} from './canvas.js';
 import type {ClockFace, FaceStyle, FaceTime} from './faces.js';
+import {roman} from './glyphs.js';
 import {displayHour, formatDate, meridiem, pad, timeText} from './timeFormat.js';
 import {partOfDay} from './words.js';
 
@@ -18,6 +19,8 @@ const TECH = {weekday: 0.085, text: 0.016, rule: 0.07, gap: 0.014, spacing: 0.45
 const TECH_FONT = Pango.FontDescription.from_string('Orbitron');
 const SPLIT = {time: 0.2, text: 0.03, gap: 0.025, lineGap: 0.012};
 const INFO = {time: 0.2, text: 0.024, gap: 0.02};
+// rule is the length of the line between hours and minutes.
+const ROMAN = {hours: 0.16, minutes: 0.045, gap: 0.022, rule: 0.07};
 const POSTER = {day: 0.42, month: 0.075, time: 0.024, weekday: 0.018, gap: 0.016, monthAt: 0.58};
 
 /** A small letter-spaced date above a heavy time that fades towards its bottom. */
@@ -166,9 +169,9 @@ export class TechFace implements ClockFace {
                 {size: unit * TECH.text, defaultWeight: 600, spacing: TECH.spacing}),
             color: accent, alpha: 0.9, gap,
         });
+        const greeting = style.customGreeting ? [style.customGreeting] : ['good', partOfDay(time.hour)];
         const items = [
-            small('good'),
-            small(partOfDay(time.hour)),
+            ...greeting.map(small),
             {
                 block: this._canvas.text((time.now.format('%a') ?? '').toUpperCase(), TECH_FONT,
                     {size: unit * TECH.weekday, weight: 900, spacing: 0.08 + style.letterSpacing}),
@@ -261,5 +264,38 @@ export class InfoFace implements ClockFace {
             });
         }
         this._canvas.show(column(items, style.align));
+    }
+}
+
+/** The hours in Roman numerals, a short rule, and the minutes in small spaced numerals. */
+export class RomanFace implements ClockFace {
+    private readonly _canvas = new Canvas();
+    readonly actor = this._canvas.actor;
+    readonly drawsDate = false;
+
+    render(time: FaceTime, style: FaceStyle) {
+        const {unit} = style;
+        const [color, accent] = [parseColor(style.color), parseColor(style.accent)];
+        const gap = unit * ROMAN.gap;
+        const scene = column([
+            {
+                block: this._canvas.text(roman(displayHour(time)), style.font,
+                    {size: unit * ROMAN.hours, defaultWeight: 300, spacing: 0.06 + style.letterSpacing}),
+                color, alpha: style.timeOpacity,
+            },
+            {
+                block: this._canvas.text(roman(time.minute), style.smallFont,
+                    {size: unit * ROMAN.minutes, defaultWeight: 600, spacing: 0.35}),
+                color: accent, alpha: 0.9, gap: 3 * gap,
+            },
+        ], style.align);
+        const hours = scene.texts[0].block.ink;
+        const ruleY = hours.height + 1.5 * gap;
+        const rule = Math.min(unit * ROMAN.rule, scene.width);
+        const x = alignOffset(style.align, scene.width, rule);
+        this._canvas.show({
+            ...scene,
+            lines: [{x1: x, y1: ruleY, x2: x + rule, y2: ruleY, width: Math.max(1, unit * 0.002), color: accent, alpha: 0.7}],
+        });
     }
 }

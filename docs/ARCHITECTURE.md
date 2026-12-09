@@ -36,7 +36,7 @@ land on the wallpaper's own pixels, so no seam shows.
 src
 ├── extension.ts         enable() and disable(): creates and destroys DepthClock
 ├── prefs.ts             the preferences window (Style, Clock and Depth pages)
-├── stylesheet.css       only the editing view; clock styles are set inline
+├── stylesheet.css       empty: clock styles are set inline
 └── lib
     ├── depthClock.ts    owns the layer stack; reacts to wallpaper, monitor and
     │                    setting changes; picks colors; runs the legibility guard
@@ -48,12 +48,15 @@ src
     ├── canvas.ts        Canvas: measures text with Pango and paints it with
     │                    Cairo (fades, rotated text, rules); column() layout
     ├── canvasFaces.ts   the faces drawn on a Canvas (bold fade, two-tone stack,
-    │                    poster, script, tech, split, info line)
+    │                    poster, script, tech, split, info line, Roman numerals)
+    ├── shapeFaces.ts    the faces drawn as shapes on a Canvas (seven-segment,
+    │                    dot matrix, binary, rings, flip cards)
+    ├── glyphs.ts        seven-segment and dot-matrix digits, binary, Roman
+    │                    numerals
     ├── faceNames.ts     face names and lists, shared with the preferences
     ├── timeFormat.ts    hour, AM/PM and date text
     ├── words.ts         the time in English words, and the part of the day
     ├── foreground.ts    ForegroundLayer: loads and fades the cutout
-    ├── editMode.ts      the full-screen view for placing the clock
     ├── segmenter.ts     runs the worker and keeps its results in the cache
     ├── wallpaper.ts     follows the wallpaper settings and the image file
     ├── color.ts         clock and second color from the wallpaper (WCAG)
@@ -67,8 +70,8 @@ worker
 └── requirements.txt     onnxruntime, numpy, pillow
 ```
 
-`faceNames.ts`, `timeFormat.ts`, `words.ts`, `color.ts` and `geometry.ts` import
-nothing from GNOME. The preferences window can import them, because it runs in
+`faceNames.ts`, `glyphs.ts`, `timeFormat.ts`, `words.ts`, `color.ts` and
+`geometry.ts` import nothing from GNOME. The preferences window can import them, because it runs in
 a separate GTK process where St and Clutter are not available. The tests in
 `tests/js` can import them too, because they run under plain Node.
 
@@ -104,7 +107,7 @@ A face implements `ClockFace` in `faces.ts`: an actor, and
 `render(time, style)`, which `ClockLayer` calls every minute and after every
 setting change. `FaceStyle` holds everything the settings decide: fonts, a size
 unit (monitor height × clock size), both colors, alignment, the date pattern,
-letter spacing, fade and opacity.
+letter spacing, fade, opacity and a custom greeting.
 
 A face that lays out its own date sets `drawsDate`, so `ClockLayer` hides its
 date line. Tech sets `drawsGreeting` for the same reason.
@@ -117,23 +120,25 @@ Text is painted as filled outlines (`layout_path()` and `fill()`), not with
 `show_layout()`. GJS's cairo has no font options, and `show_layout()` on a
 transparent surface would use subpixel antialiasing, with colored fringes.
 
+A scene can also carry a `paint` function, which draws shapes with Cairo before
+the lines and texts: segments, dots, rings and cards. A text marked `knockout`
+is cut out of what is below it (Cairo's `DEST_OUT` operator) instead of being
+painted, which is how flip cards show the wallpaper through their digits.
+
 To add a face:
 
 1. Add its name to `FaceName` in `faceNames.ts`, and to the lists there if it
    stacks digits, ignores the time format or fades.
-2. Write the class in `faces.ts` or `canvasFaces.ts`, and add it to
-   `createFace()`.
+2. Write the class in `faces.ts`, `canvasFaces.ts` or `shapeFaces.ts`, and add
+   it to `createFace()`.
 3. Add the nick to the `ClockFace` enum in the schema, and a label to
    `CLOCK_FACES` in `prefs.ts`.
 
 ## Settings
 
 All keys are in `schemas/org.gnome.shell.extensions.parallax-clock.gschema.xml`.
-Two are internal:
-
-- `edit-mode`: the preferences set it to open the placing view in the shell.
-- `backend-revision`: the preferences bump it after installing the backend, so
-  the shell retries a wallpaper that failed before.
+One is internal: `backend-revision`. The preferences bump it after installing
+the backend, so the shell retries a wallpaper that failed before.
 
 ## Build
 
