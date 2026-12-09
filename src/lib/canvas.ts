@@ -41,6 +41,8 @@ export interface PlacedText {
     fade?: number;
     /** Turns the text a quarter left, to read from bottom to top; x, y is then its top-left. */
     rotate?: boolean;
+    /** Cuts the text out of what is painted below it instead of painting it; color is unused. */
+    knockout?: boolean;
 }
 
 export interface PlacedLine {
@@ -58,6 +60,8 @@ export interface Scene {
     height: number;
     texts: PlacedText[];
     lines?: PlacedLine[];
+    /** Draws shapes, before the lines and texts. */
+    paint?: (cr: CairoContext) => void;
 }
 
 /** The parts of a GJS cairo context the faces use; its types declare none. */
@@ -68,12 +72,16 @@ export interface CairoContext {
     rotate(angle: number): void;
     moveTo(x: number, y: number): void;
     lineTo(x: number, y: number): void;
+    closePath(): void;
+    newSubPath(): void;
+    rectangle(x: number, y: number, width: number, height: number): void;
     arc(x: number, y: number, radius: number, angle1: number, angle2: number): void;
     setSource(pattern: unknown): void;
     setSourceRGBA(red: number, green: number, blue: number, alpha: number): void;
     setLineWidth(width: number): void;
     setLineCap(cap: number): void;
     setLineJoin(join: number): void;
+    setOperator(operator: number): void;
     stroke(): void;
     fill(): void;
     $dispose(): void;
@@ -129,6 +137,11 @@ export class Canvas {
 
     private _paint() {
         const cr = this.actor.get_context() as unknown as CairoContext;
+        if (this._scene.paint) {
+            cr.save();
+            this._scene.paint(cr);
+            cr.restore();
+        }
         for (const line of this._scene.lines ?? []) {
             cr.setSourceRGBA(...line.color, line.alpha ?? 1);
             cr.setLineWidth(line.width);
@@ -147,7 +160,10 @@ export class Canvas {
             } else {
                 cr.translate(text.x, text.y);
             }
-            if (text.fade !== undefined && text.fade < 1) {
+            if (text.knockout) {
+                cr.setOperator(Cairo.Operator.DEST_OUT);
+                cr.setSourceRGBA(0, 0, 0, alpha);
+            } else if (text.fade !== undefined && text.fade < 1) {
                 const {y, height} = block.ink;
                 const gradient = new Cairo.LinearGradient(0, y, 0, y + height);
                 gradient.addColorStopRGBA(0, ...color, alpha);
