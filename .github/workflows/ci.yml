@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [develop, master, package/releases]
+  pull_request:
+    branches: [develop, master, package/releases]
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: glib-compile-schemas builds the schema
+        run: sudo apt-get update -q && sudo apt-get install -y -q libglib2.0-bin
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run pack
+      - name: The zip holds the files GNOME Shell loads
+        run: |
+          zip=$(ls build/*.shell-extension.zip)
+          for file in metadata.json extension.js prefs.js stylesheet.css \
+              schemas/org.gnome.shell.extensions.parallax-clock.gschema.xml \
+              worker/segment.py worker/install_backend.py worker/models.json; do
+            unzip -l "$zip" "$file" > /dev/null || { echo "::error::$file is missing from $zip"; exit 1; }
+          done
+
+  worker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r worker/requirements.txt pytest
+      # The test that runs the real model is skipped: the model is not downloaded here.
+      - run: python -m pytest tests/worker
