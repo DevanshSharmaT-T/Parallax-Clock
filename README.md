@@ -144,7 +144,7 @@ opacity. Fine tuning sets the letter spacing, fade and opacity of the time.
 
 The faces are:
 
-![All twelve faces on the same wallpaper](assets/faces.jpg)
+![All eighteen faces on the same wallpaper](assets/faces.jpg)
 
 - **Classic**: bold digits.
 - **Mixed weight**: thin hours and bold minutes.
@@ -165,14 +165,28 @@ The faces are:
 - **Split**: a big time with the weekday, date and AM or PM beside it.
 - **Info line**: a big time over one line such as AM | Thursday | 8 December
   2026.
+- **Seven-segment**: slanted calculator-display digits, with the unlit
+  segments showing faintly.
+- **Dot matrix**: digits made of round dots on a 5 by 7 grid, with the unlit
+  dots showing faintly.
+- **Binary**: each digit of the time as a column of dots read as a binary
+  number from the bottom (1, 2, 4, 8), with the digit written small below it.
+  Hours are in the clock color, minutes in the second color.
+- **Rings**: the time inside two rings that fill up clockwise: the outer one
+  over the hour for the minutes, the inner one over 12 hours.
+- **Flip cards**: hours and minutes on two solid cards with a slit across, the
+  digits cut out so the wallpaper shows through them.
+- **Roman numerals**: the hours in large Roman numerals, a short rule, and the
+  minutes below. Zero, which Roman numerals lack, is written N.
 
 Notes on the faces:
 
-- Stacked digits apply to the classic, mixed weight and outline faces.
+- Stacked digits apply to the classic, mixed weight, outline, seven-segment,
+  dot matrix and flip cards faces.
 - Words and analog ignore the time format.
-- Analog ignores the clock font.
+- Analog, seven-segment, dot matrix and binary ignore the clock font.
 - The second color is used by two-tone stack, poster, script, tech, split, info
-  line and the greeting. With color from the wallpaper on, it is a stronger
+  line, binary, rings, Roman numerals and the greeting. With color from the wallpaper on, it is a stronger
   tint of the wallpaper's hue.
 - The fade setting applies to bold fade and poster.
 - Poster and split are laid out left to right and ignore the alignment
@@ -181,21 +195,19 @@ Notes on the faces:
   below the time does not move it, but hiding the date does hide it.
 
 **Clock page**: time format (follow system, 12-hour or 24-hour), the date
-above or below the time or hidden, the date format, an optional greeting (GOOD
-EVENING) and the position. Position presets put the clock at the top left, top
-center, center or bottom left in one click.
+above or below the time or hidden, the date format, the greeting and the
+position. Position presets put the clock at the top left, top center, center
+or bottom left in one click.
+
+The greeting sits above the clock in the second color. It can be off, follow
+the time of day (GOOD MORNING, AFTERNOON, EVENING or NIGHT), or show a text of
+your own: choose Custom, type the text and press Enter or the apply button. The
+tech face always greets; a custom text replaces its own greeting.
 
 The date format offers common patterns, or a pattern of your own in GLib's
 [`g_date_time_format()`](https://docs.gtk.org/glib/method.DateTime.format.html)
 codes, such as `%a %-d %b` for Tue 8 Dec. Face default lets each face use its
 own pattern. Poster, tech and split show the date in parts and ignore it.
-
-**Place on desktop**: windows and desktop icons sit above the clock and take
-its clicks, so the clock is placed in a separate view. On the Clock page, click
-Start next to Place on desktop. A full-screen view shows the wallpaper, the
-clock and the subject. Drag to move the clock and scroll to resize it. Press
-Esc or Enter, or click Done, to finish; the new position is kept in every case.
-The view also finishes on its own after two minutes without input.
 
 **Depth page**: whether the subject is drawn in front of the clock, the
 legibility guard, the AI backend status with its Install button, and a button

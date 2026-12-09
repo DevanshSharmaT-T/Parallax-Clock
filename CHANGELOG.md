@@ -5,6 +5,21 @@ All notable changes to Parallax Clock. Versions follow
 
 ## Unreleased
 
+### Added
+
+- Six faces: seven-segment, dot matrix, binary, rings, flip cards and Roman
+  numerals. Seven-segment, dot matrix and flip cards can stack the digits.
+
+- A greeting of your own: the greeting can be off, follow the time of day, or
+  show a custom text. The setting replaces the greeting switch, so turn the
+  greeting on again after updating.
+
+### Removed
+
+- The full-screen view for dragging and resizing the clock on the desktop
+  (Place on desktop). Set the position with the presets and the Horizontal and
+  Vertical values, and the size on the Style page.
+
 ## 0.1.0 - 2026-12-09
 
 The first release, for GNOME Shell 46.

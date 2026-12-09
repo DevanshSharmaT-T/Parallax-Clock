@@ -18,11 +18,22 @@
     <value nick="tech" value="9"/>
     <value nick="split" value="10"/>
     <value nick="info" value="11"/>
+    <value nick="segment" value="12"/>
+    <value nick="dots" value="13"/>
+    <value nick="binary" value="14"/>
+    <value nick="rings" value="15"/>
+    <value nick="flip" value="16"/>
+    <value nick="roman" value="17"/>
   </enum>
   <enum id="org.gnome.shell.extensions.parallax-clock.DatePosition">
     <value nick="above" value="0"/>
     <value nick="below" value="1"/>
     <value nick="hidden" value="2"/>
+  </enum>
+  <enum id="org.gnome.shell.extensions.parallax-clock.Greeting">
+    <value nick="off" value="0"/>
+    <value nick="auto" value="1"/>
+    <value nick="custom" value="2"/>
   </enum>
   <enum id="org.gnome.shell.extensions.parallax-clock.TextAlign">
     <value nick="left" value="0"/>
@@ -35,7 +46,7 @@
     <key name="clock-face" enum="org.gnome.shell.extensions.parallax-clock.ClockFace">
       <default>'classic'</default>
       <summary>How the time is drawn</summary>
-      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date; "twotone" stacks the digits in two crossed colors; "poster" is a giant day number with the month, time and weekday; "script" writes the weekday across a thin time; "tech" is a greeting and a big weekday between thin rules; "split" puts the date beside the time; "info" puts it on one line under the time.</description>
+      <description>"classic" is bold digits; "mixed" has thin hours and bold minutes; "outline" draws hollow digits; "words" spells the time out on a 12-hour clock; "analog" is a dial with hands; "bold" is a heavy fading time under a small date; "twotone" stacks the digits in two crossed colors; "poster" is a giant day number with the month, time and weekday; "script" writes the weekday across a thin time; "tech" is a greeting and a big weekday between thin rules; "split" puts the date beside the time; "info" puts it on one line under the time; "segment" draws calculator-display digits; "dots" draws dot-matrix digits; "binary" shows each digit as a column of binary dots; "rings" fills two rings for the minutes and hours around the time; "flip" cuts the digits out of two flip-clock cards; "roman" writes the hours and minutes in Roman numerals.</description>
     </key>
     <key name="time-format" enum="org.gnome.shell.extensions.parallax-clock.TimeFormat">
       <default>'system'</default>
@@ -55,9 +66,14 @@
       <summary>Date pattern, in GLib's g_date_time_format() codes</summary>
       <description>Empty lets each face use its own pattern. Faces that split the date into parts, such as poster, ignore it.</description>
     </key>
-    <key name="show-greeting" type="b">
-      <default>false</default>
-      <summary>Show a greeting such as GOOD EVENING above the clock</summary>
+    <key name="greeting" enum="org.gnome.shell.extensions.parallax-clock.Greeting">
+      <default>'off'</default>
+      <summary>The greeting above the clock</summary>
+      <description>"auto" greets by the time of day, such as GOOD EVENING; "custom" shows greeting-text. The tech face greets by itself: it shows "auto" when this is "off".</description>
+    </key>
+    <key name="greeting-text" type="s">
+      <default>''</default>
+      <summary>The greeting shown when greeting is "custom"</summary>
     </key>
     <key name="stack-digits" type="b">
       <default>false</default>
@@ -136,10 +152,6 @@
     <key name="backend-revision" type="i">
       <default>0</default>
       <summary>Internal: bumped by the preferences window after installing the AI backend</summary>
-    </key>
-    <key name="edit-mode" type="b">
-      <default>false</default>
-      <summary>Internal: set by the preferences window to start on-desktop positioning</summary>
     </key>
   </schema>
 </schemalist>

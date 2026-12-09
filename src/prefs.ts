@@ -73,22 +73,14 @@ function clockPage(settings: Gio.Settings): Adw.PreferencesPage {
         [['above', 'Above the time'], ['below', 'Below the time'], ['hidden', 'Hidden']]));
     for (const row of dateFormatRows(settings))
         time.add(row);
-    time.add(switchRow(settings, 'show-greeting', 'Greeting', 'Good morning, afternoon, evening or night'));
+    for (const row of greetingRows(settings))
+        time.add(row);
     page.add(time);
 
     const position = new Adw.PreferencesGroup({
         title: 'Position',
         description: '0 % puts the clock against the left or top edge, 100 % against the right or bottom edge.',
     });
-    const placeButton = new Gtk.Button({label: 'Start', valign: Gtk.Align.CENTER});
-    placeButton.connect('clicked', () => settings.set_boolean('edit-mode', true));
-    const placeRow = new Adw.ActionRow({
-        title: 'Place on desktop',
-        subtitle: 'Drag the clock over your wallpaper, scroll to resize',
-        activatable_widget: placeButton,
-    });
-    placeRow.add_suffix(placeButton);
-    position.add(placeRow);
     position.add(presetRow(settings));
     position.add(percentRow(settings, 'clock-x', 'Horizontal', 0, 100));
     position.add(percentRow(settings, 'clock-y', 'Vertical', 0, 100));
@@ -131,6 +123,12 @@ const CLOCK_FACES: [string, string][] = [
     ['tech', 'Tech'],
     ['split', 'Split'],
     ['info', 'Info line'],
+    ['segment', 'Seven-segment'],
+    ['dots', 'Dot matrix'],
+    ['binary', 'Binary'],
+    ['rings', 'Rings'],
+    ['flip', 'Flip cards'],
+    ['roman', 'Roman numerals'],
 ];
 
 // Patterns offered for the date; '' lets each face use its own.
@@ -161,6 +159,27 @@ function dateFormatRows(settings: Gio.Settings): [Adw.ComboRow, Adw.EntryRow] {
             settings.set_string('date-format', format);
     });
     entry.connect('apply', () => settings.set_string('date-format', entry.text));
+    return [combo, entry];
+}
+
+/** The greeting: off, by the time of day, or a text of your own in an entry shown for it. */
+function greetingRows(settings: Gio.Settings): [Adw.ComboRow, Adw.EntryRow] {
+    const combo = comboRow(settings, 'greeting', 'Greeting',
+        [['off', 'Off'], ['auto', 'Good morning, afternoon…'], ['custom', 'Custom']]);
+    const entry = new Adw.EntryRow({title: 'Greeting text', show_apply_button: true});
+    entry.text = settings.get_string('greeting-text');
+    const sync = () => {
+        entry.visible = settings.get_string('greeting') === 'custom';
+    };
+    sync();
+    const ids = [
+        settings.connect('changed::greeting', sync),
+        settings.connect('changed::greeting-text', () => {
+            entry.text = settings.get_string('greeting-text');
+        }),
+    ];
+    entry.connect('destroy', () => ids.forEach(id => settings.disconnect(id)));
+    entry.connect('apply', () => settings.set_string('greeting-text', entry.text));
     return [combo, entry];
 }
 

@@ -8,7 +8,6 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {isNotFound} from './async.js';
 import {ClockLayer} from './clock.js';
 import {pickAccentColor, pickClockColor} from './color.js';
-import {EditSession, type MonitorInfo} from './editMode.js';
 import {ForegroundLayer} from './foreground.js';
 import {ALIGNABLE_OPTIONS, gridMean, screenToImage, wallpaperRect, type Rect} from './geometry.js';
 import {BackendMissingError, Segmenter, type Segmentation} from './segmenter.js';
@@ -18,6 +17,13 @@ import {WallpaperWatcher, type Wallpaper} from './wallpaper.js';
 // legibility guard draws the whole clock instead.
 const GUARD_COVERAGE = 0.5;
 const WALLPAPER_DEBOUNCE_MS = 300;
+
+interface MonitorInfo {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
 
 function backgroundGroup(): Meta.BackgroundGroup {
     // LayoutManager keeps the desktop wallpaper actors here, below all windows.
@@ -41,7 +47,6 @@ export class DepthClock {
     private _segmentingFor: string | null = null;
     private _segmentedFor: string | null = null;
     private _placement: Rect | null = null;
-    private _editor: EditSession | null = null;
     private _wallpaperTimeoutId = 0;
     private _appearanceIdleId = 0;
     private _reportedMissingBackend = false;
@@ -67,16 +72,11 @@ export class DepthClock {
 
         this._connect(group, 'child-added', () => this._raise());
         this._connect(Main.layoutManager, 'monitors-changed', () => {
-            this._stopEditing();
             this._relayout();
             this._queueWallpaperUpdate();
         });
         this._connect(this._clock.actor, 'notify::allocation', () => this._queueAppearance());
         this._connect(_settings, 'changed', (_settings: Gio.Settings, key: string) => this._onSettingChanged(key));
-
-        // Left over if the shell stopped while editing.
-        if (_settings.get_boolean('edit-mode'))
-            _settings.set_boolean('edit-mode', false);
 
         this._relayout();
         this._updateWallpaper();
@@ -84,7 +84,6 @@ export class DepthClock {
 
     destroy() {
         this._destroyed = true;
-        this._stopEditing();
         if (this._wallpaperTimeoutId)
             GLib.source_remove(this._wallpaperTimeoutId);
         if (this._appearanceIdleId)
@@ -116,8 +115,7 @@ export class DepthClock {
         if (!monitor)
             return;
         this._monitor = monitor;
-        if (!this._editor)
-            this._stack.set_position(monitor.x, monitor.y);
+        this._stack.set_position(monitor.x, monitor.y);
         this._stack.set_size(monitor.width, monitor.height);
         this._clock.setMonitorHeight(monitor.height);
         this._updatePlacement();
@@ -144,12 +142,6 @@ export class DepthClock {
             this._segmentedFor = null;
             this._reportedMissingBackend = false;
             this._queueWallpaperUpdate();
-            break;
-        case 'edit-mode':
-            if (this._settings.get_boolean('edit-mode'))
-                this._startEditing();
-            else
-                this._stopEditing();
             break;
         }
     }
@@ -249,32 +241,6 @@ export class DepthClock {
         }
         this._clock.setColors(color, accent);
         this._foreground.setWanted(depth);
-    }
-
-    private _startEditing() {
-        if (this._editor)
-            return;
-        if (!this._monitor) {
-            this._settings.set_boolean('edit-mode', false);
-            return;
-        }
-        backgroundGroup().remove_child(this._stack);
-        this._editor = new EditSession(this._monitor, this._stack, this._clock,
-            () => this._settings.set_boolean('edit-mode', false));
-    }
-
-    private _stopEditing() {
-        if (!this._editor)
-            return;
-        const editor = this._editor;
-        this._editor = null;
-        editor.destroy();
-        this._clock.saveLayout();
-        backgroundGroup().add_child(this._stack);
-        this._raise();
-        this._relayout();
-        if (this._settings.get_boolean('edit-mode'))
-            this._settings.set_boolean('edit-mode', false);
     }
 
     private _reportError(error: unknown) {
