@@ -1,13 +1,36 @@
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import Gio from 'gi://Gio';
+import type GLib from 'gi://GLib';
 import St from 'gi://St';
+import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 
 import {isCancelled, loadPixbuf} from './async.js';
 import type {Rect} from './geometry.js';
 
 const FADE_IN_MS = 600;
 const FADE_OUT_MS = 300;
+
+const SHELL_MAJOR = parseInt(Config.PACKAGE_VERSION, 10);
+
+// GNOME Shell 48 removed Clutter.Image, and St.ImageContent.set_bytes() now
+// takes the Cogl context first. The types describe GNOME 46, so this call and
+// the stage's context are typed by hand.
+type SetBytes48 = (
+    context: Cogl.Context, data: GLib.Bytes, format: Cogl.PixelFormat,
+    width: number, height: number, rowstride: number) => boolean;
+
+function setImageBytes(
+    content: St.ImageContent, data: GLib.Bytes, format: Cogl.PixelFormat,
+    width: number, height: number, rowstride: number) {
+    if (SHELL_MAJOR >= 48) {
+        const stage = global.stage as unknown as {context: Clutter.Context};
+        const context = stage.context.get_backend().get_cogl_context();
+        (content.set_bytes as unknown as SetBytes48).call(content, context, data, format, width, height, rowstride);
+    } else {
+        content.set_bytes(data, format, width, height, rowstride);
+    }
+}
 
 /**
  * The wallpaper's subject, painted over the clock.
@@ -34,7 +57,8 @@ export class ForegroundLayer {
         try {
             const pixbuf = await loadPixbuf(Gio.File.new_for_path(path), cancellable);
             const content = St.ImageContent.new_with_preferred_size(pixbuf.width, pixbuf.height) as St.ImageContent;
-            content.set_bytes(
+            setImageBytes(
+                content,
                 pixbuf.read_pixel_bytes(),
                 pixbuf.has_alpha ? Cogl.PixelFormat.RGBA_8888 : Cogl.PixelFormat.RGB_888,
                 pixbuf.width,
