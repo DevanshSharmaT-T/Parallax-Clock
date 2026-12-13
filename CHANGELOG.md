@@ -5,6 +5,10 @@ All notable changes to Parallax Clock. Versions follow
 
 ## Unreleased
 
+- Supports GNOME Shell 47, 48, 49 and 50 as well as 46. The wallpaper's
+  subject loads with the newer image API on GNOME 48 and later.
+- `npm run dev` opens the test shell with `--devkit` on GNOME 49 and later.
+
 ## 0.1.2 - 2026-12-09
 
 Six new faces, a greeting of your own, and the on-desktop placing view

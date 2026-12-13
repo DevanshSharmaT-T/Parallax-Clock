@@ -10,7 +10,7 @@
 
 ## Setting up
 
-You need GNOME Shell 46, Node.js 18 or newer with npm, `glib-compile-schemas`
+You need GNOME Shell 46 to 50, Node.js 18 or newer with npm, `glib-compile-schemas`
 (package `libglib2.0-bin` on Debian and Ubuntu) and Python 3.10 or newer with
 `venv`.
 

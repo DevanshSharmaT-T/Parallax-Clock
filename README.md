@@ -1,7 +1,7 @@
 # Parallax Clock
 
 A large clock that sits behind the subject of your wallpaper, like the iOS
-depth effect, for GNOME Shell 46. A local AI model finds the subject on your
+depth effect, for GNOME Shell 46 to 50. A local AI model finds the subject on your
 computer; nothing is uploaded.
 
 ![The stacked clock, 20 above 42, with the numbat's head in front of the minutes](assets/screenshot-stacked.jpg)
@@ -34,7 +34,8 @@ computer; nothing is uploaded.
 
 ## Requirements
 
-- GNOME Shell 46, for example on Ubuntu 24.04 LTS or Fedora 40.
+- GNOME Shell 46 to 50, for example on Ubuntu 24.04 LTS or newer, or Fedora 40
+  or newer.
 - Python 3.10 or newer with the `venv` module. On Debian and Ubuntu, install it
   with `sudo apt install python3-venv`.
 - For the AI backend: about 400 MB of disk space, and an internet connection
@@ -296,7 +297,7 @@ of each recent wallpaper. Clear it from the Depth page, or delete the folder.
 
 ## Limitations
 
-- Only GNOME Shell 46 is supported for now.
+- GNOME Shell 46 to 50 is supported. Newer versions are added once tested.
 - The clock shows on the primary monitor only.
 - The depth effect and wallpaper colors need the wallpaper's picture option to
   be zoom (GNOME's default), scaled, stretched or spanned. With centered, tiled

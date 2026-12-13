@@ -2,7 +2,7 @@
 
 Parallax Clock has two parts:
 
-- a GNOME Shell 46 extension, written in TypeScript and compiled by `tsc` to
+- a GNOME Shell extension for versions 46 to 50, written in TypeScript and compiled by `tsc` to
   the ES modules GNOME Shell loads
 - a Python worker that finds the subject of a wallpaper with an ONNX model, run
   as a separate process in a private virtual environment
@@ -150,3 +150,7 @@ compiled schema stays out, because `gnome-extensions install` compiles it.
 The `@girs` type packages are pinned to one generation (4.0.0-beta.6, matching
 GNOME 46) with npm `overrides`, because mixed generations do not type-check.
 `src/cogl.d.ts` maps `gi://Cogl` to Cogl 14, the version GNOME Shell 46 loads.
+The types stay on GNOME 46 while the extension runs on 46 to 50: the few
+APIs that changed since are typed by hand where they are used. GNOME 48
+changed `St.ImageContent.set_bytes()` to take the Cogl context first, so
+`src/lib/foreground.ts` picks the call by the shell's major version.
