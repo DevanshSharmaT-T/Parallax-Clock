@@ -1,6 +1,6 @@
 {
   "name": "parallax-clock",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Depth-effect wallpaper clock for GNOME Shell: the clock sits behind your wallpaper's subject.",
   "type": "module",
   "private": true,
