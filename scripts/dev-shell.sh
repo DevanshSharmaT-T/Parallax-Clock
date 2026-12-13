@@ -2,7 +2,7 @@
 # Runs a separate GNOME Shell with only this extension, using throwaway
 # settings, data and cache directories under .dev/. Your session is untouched.
 #
-#   scripts/dev-shell.sh                      nested shell in a window
+#   scripts/dev-shell.sh                      nested shell in a window (--devkit on GNOME 49+)
 #   scripts/dev-shell.sh --screenshot FILE    headless: save a screenshot, then exit
 #
 # Environment:
@@ -48,14 +48,25 @@ for pair in ${CLOCK_KEYS:-}; do
     gsettings --schemadir dist/schemas set org.gnome.shell.extensions.parallax-clock "${pair%%=*}" "${pair#*=}"
 done
 
+shell_version=$(gnome-shell --version)  # "GNOME Shell 46.0"
+shell_major=${shell_version##* }
+shell_major=${shell_major%%.*}
+# GNOME 49 is Wayland-only and replaced --nested with --devkit, so the
+# session-type flags are left out there.
+session_flags=()
+((shell_major < 49)) && session_flags=(--wayland --no-x11)
+
 if [[ "${1:-}" != --screenshot ]]; then
+    if ((shell_major >= 49)); then
+        exec gnome-shell --devkit --wayland-display="$test_display" --mode="${SHELL_MODE:-user}"
+    fi
     # GNOME 46 nests as an X11 client of your session.
     exec env DISPLAY="$host_display" gnome-shell --nested --wayland --no-x11 \
         --wayland-display="$test_display" --mode="${SHELL_MODE:-user}"
 fi
 output=$(realpath -m "$2")
 
-gnome-shell --headless --wayland --no-x11 --wayland-display="$test_display" \
+gnome-shell --headless "${session_flags[@]}" --wayland-display="$test_display" \
     --mode="${SHELL_MODE:-user}" --virtual-monitor 1920x1080 >"$dev/shell.log" 2>&1 &
 shell=$!
 trap 'kill $shell 2>/dev/null; wait $shell 2>/dev/null || true' EXIT
